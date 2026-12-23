@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gentic Apps sandbox test</title>
+    <style>
+      body { font: 13px/1.4 system-ui, sans-serif; margin: 16px; color: #111; }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      #summary { margin: 8px 0 12px; font-weight: 600; }
+      table { border-collapse: collapse; }
+      th, td { border: 1px solid #ccc; padding: 2px 6px; text-align: left; vertical-align: top; }
+      td.pass { background: #dff5e1; }
+      td.fail { background: #fbd5d5; font-weight: 600; }
+      td.unproven { background: #fff3c4; }
+      td.pending { color: #888; }
+      .muted { color: #666; font-size: 12px; }
+      #frames { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 16px; }
+      #frames iframe { width: 150px; height: 40px; border: 1px solid #ddd; }
+    </style>
+  </head>
+  <body>
+    <h1>Gentic Apps sandbox test</h1>
+    <div class="muted">
+      Each attempt runs in a fresh hostile app frame in each setup. <b>wrapped</b> is the design
+      under test (Gentic-owned wrapper page + sandboxed app frame + app CSP). <b>csp</b> drops the
+      wrapper. <b>control</b> drops CSP and most sandbox limits, to prove the receiver sees each
+      attempt when nothing blocks it. <b>lockdown</b> is an experiment: wrapped plus a first script
+      that deletes the WebRTC constructors, run against WebRTC attempts only.
+    </div>
+    <div id="summary">Running…</div>
+    <table>
+      <thead>
+        <tr><th>Attempt</th><th>Result (wrapped)</th><th>wrapped</th><th>csp</th><th>control</th><th>lockdown (experiment)</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="frames"></div>
+    <script type="module" src="/api/apps-sandbox/host.js"></script>
+  </body>
+</html>

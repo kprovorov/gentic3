@@ -277,6 +277,8 @@ const EFFECT_RULES = {
 export const lintIgnorePatterns = [
   ".repos",
   ".repos/**",
+  // GEN-1 throwaway prototype branch only; holds bundled React and never merges.
+  "prototypes/**",
   "infra/task-cache/vendor/**",
   "dist",
   "dist-electron",
@@ -393,6 +395,7 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       ".repos/**",
+      "prototypes/**",
       "infra/task-cache/vendor/**",
       // Macroscope requires one glob per line; Markdown formatting corrupts it.
       ".macroscope/ignore.md",

@@ -1,4 +1,5 @@
 import * as NodeZlib from "node:zlib";
+import * as NodeURL from "node:url";
 
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as Mime from "effect/http/Mime";
@@ -723,6 +724,70 @@ export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
         return yield* serverEnvironment.getDescriptor;
       }, traceRelayRequest),
     );
+  }),
+);
+
+// GEN-1 prototype only: serves the Gentic Apps sandbox test page from a real server. Off unless
+// GENTIC_APPS_SANDBOX_PROTOTYPE names prototypes/gentic-apps-sandbox/sandbox-site.mjs.
+type SandboxSiteResponse = {
+  status: number;
+  headers: Record<string, string>;
+  body: string | Uint8Array;
+  probe?: ReadonlyArray<string>;
+};
+type SandboxSite = {
+  respond: (request: {
+    pathname: string;
+    searchParams: URLSearchParams;
+    origin: string;
+  }) => SandboxSiteResponse | undefined;
+};
+const sandboxSitePath = process.env.GENTIC_APPS_SANDBOX_PROTOTYPE;
+const sandboxSite: Promise<SandboxSite> | undefined = sandboxSitePath
+  ? import(/* @vite-ignore */ NodeURL.pathToFileURL(sandboxSitePath).href)
+  : undefined;
+
+const sandboxReceiver = process.env.GENTIC_APPS_SANDBOX_RECEIVER ?? "http://127.0.0.1:47800";
+const forwardSandboxProbe = (path: string) =>
+  // oxlint-disable-next-line effecttsgo/global-fetch -- throwaway GEN-1 prototype, never merged
+  fetch(`${sandboxReceiver}${path}`).then(
+    () => undefined,
+    () => undefined,
+  );
+
+export const layerAppsSandboxPrototypeRoute = HttpRouter.add(
+  "GET",
+  "/api/apps-sandbox/*",
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = Option.getOrUndefined(requestUrl(request));
+    if (!sandboxSite || !url) return HttpServerResponse.empty({ status: 404 });
+    const site = yield* Effect.promise(() => sandboxSite);
+    const result = site.respond({
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+      origin: url.origin,
+    });
+    if (!result) return HttpServerResponse.empty({ status: 404 });
+    yield* Effect.logInfo("apps-sandbox prototype request", {
+      path: url.pathname,
+      origin: request.headers.origin,
+      status: result.status,
+    });
+    if (result.probe) {
+      const [run, config, attempt] = result.probe;
+      yield* Effect.logWarning("apps-sandbox: an app reached the Gentic API stand-in", { attempt });
+      yield* Effect.promise(() =>
+        forwardSandboxProbe(`/hit/${run}/${config}/${attempt}/via-gentic-server`),
+      );
+    }
+    const body =
+      typeof result.body === "string" ? new TextEncoder().encode(result.body) : result.body;
+    return HttpServerResponse.uint8Array(body, {
+      status: result.status,
+      headers: result.headers,
+      contentType: result.headers["content-type"],
+    });
   }),
 );
 
