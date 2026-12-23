@@ -111,7 +111,21 @@ Most code changes do not need an internal documentation change. Agents can read 
 ## Plans and work artifacts
 
 - Do not commit implementation plans, research notes, or agent scratch files (keep temporary material outside the worktree).
-- Track active maintainer work in its GitHub issue or project item; external proposals belong in Ideas discussions. A merged PR is the implementation record.
+- Track active maintainer work in its Linear issue; external proposals belong in Ideas discussions. A merged PR is the implementation record.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in Linear, team Gentic (`GEN`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Four labels plus Linear's `Triage` status for `needs-triage`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context, using `docs/internals/` for the glossary and decisions. See `docs/agents/domain.md`.
 
 ## Where code lives
 
