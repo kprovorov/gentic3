@@ -38,6 +38,6 @@ createServer((request, response) => {
   response.writeHead(result.status, result.headers);
   response.end(result.body);
 }).listen(port, host, () => {
-  console.log(`[receiver] listening at ${receiver.origin} (+ raw TCP/UDP ports on the next 24)`);
+  console.log(`[receiver] listening at ${receiver.origin} (+ raw TCP/UDP ports on the next 240)`);
   console.log(`[gentic] open: http://${host}:${port}${PREFIX}/host.html?recv=${receiver.origin}`);
 });

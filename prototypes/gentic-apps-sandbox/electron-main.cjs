@@ -36,5 +36,6 @@ app.whenReady().then(async () => {
   const image = await window.webContents.capturePage();
   require("node:fs").writeFileSync(screenshotPath, image.toPNG());
   process.stdout.write(`RESULT ${JSON.stringify({ version: process.versions.electron, chrome: process.versions.chrome, ...results })}\n`);
-  app.exit(0);
+  // quit, not exit, so the net log (--log-net-log) is finished on the way out.
+  app.quit();
 });

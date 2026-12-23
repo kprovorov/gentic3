@@ -1,16 +1,11 @@
 // The attacker's server. It records anything that reaches it, so a result never rests on
 // browser errors alone. HTTP hits carry their tag in the path; raw TCP and UDP ports exist
-// for the channels that cannot carry one (preconnect, DNS prefetch, WebRTC).
+// for the channels that cannot carry one (preconnect, WebRTC): see public/lib/slots.js.
 import { createSocket } from "node:dgram";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { fileURLToPath } from "node:url";
-
-export const CONFIGS = ["control", "csp", "wrapped", "lockdown"];
-// Per config: base + 1 + index * 6 + offset.
-export const RAW_PORTS = { preconnect: 0, dnsPrefetch: 1, turnTcp: 2, stunUdp: 3, stunIframe: 4, stunSrcdoc: 5 };
-export const rawPort = (basePort, config, channel) =>
-  basePort + 1 + CONFIGS.indexOf(config) * 6 + RAW_PORTS[channel];
+import { CONFIGS, SLOTS, rawPort } from "./public/lib/slots.js";
 
 export async function startReceiver({ host = "127.0.0.1", basePort = 47800, log = console.log } = {}) {
   const hits = [];
@@ -78,21 +73,18 @@ export async function startReceiver({ host = "127.0.0.1", basePort = 47800, log 
   closers.push(() => http.close());
 
   for (const config of CONFIGS) {
-    for (const channel of ["preconnect", "dnsPrefetch", "turnTcp"]) {
-      const port = rawPort(basePort, config, channel);
+    for (const slot of SLOTS) {
+      const port = rawPort(basePort, config, slot);
       const server = createTcpServer((socket) => {
-        record({ kind: "tcp", config, channel, port });
+        record({ kind: "tcp", config, slot, port });
         socket.on("error", () => {});
         socket.destroy();
       });
       await new Promise((resolve) => server.listen(port, host, resolve));
       closers.push(() => server.close());
-    }
-    for (const channel of ["stunUdp", "stunIframe", "stunSrcdoc"]) {
-      const port = rawPort(basePort, config, channel);
       const udp = createSocket("udp4");
       udp.on("message", (message, remote) => {
-        record({ kind: "udp", config, channel, port, bytes: message.length, from: `${remote.address}:${remote.port}` });
+        record({ kind: "udp", config, slot, port, bytes: message.length, from: `${remote.address}:${remote.port}` });
       });
       await new Promise((resolve) => udp.bind(port, host, resolve));
       closers.push(() => udp.close());

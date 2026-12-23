@@ -25,12 +25,15 @@
       under test (Gentic-owned wrapper page + sandboxed app frame + app CSP). <b>csp</b> drops the
       wrapper. <b>control</b> drops CSP and most sandbox limits, to prove the receiver sees each
       attempt when nothing blocks it. <b>lockdown</b> is an experiment: wrapped plus a first script
-      that deletes the WebRTC constructors, run against WebRTC attempts only.
+      that deletes the WebRTC constructors, run against WebRTC attempts only. <b>prelude</b> is an
+      experiment: wrapped, plus the server putting that kind of lockdown at the top of every
+      script it serves. Pick setups with <code>?configs=</code> and the judged one with
+      <code>?subject=</code>.
     </div>
     <div id="summary">Running…</div>
     <table>
       <thead>
-        <tr><th>Attempt</th><th>Result (wrapped)</th><th>wrapped</th><th>csp</th><th>control</th><th>lockdown (experiment)</th></tr>
+        <tr id="head"></tr>
       </thead>
       <tbody id="rows"></tbody>
     </table>

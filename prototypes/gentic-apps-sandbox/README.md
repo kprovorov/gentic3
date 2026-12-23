@@ -45,3 +45,17 @@ xvfb-run -a node prototypes/gentic-apps-sandbox/run-matrix.mjs "<test page URL>"
 
 `ELECTRON_NO_SANDBOX=1` when the setuid sandbox helper is not root-owned. `ELECTRON_WEBRTC_POLICY`
 and `ELECTRON_BLACKHOLE_PROXY` try the desktop-only WebRTC mitigation.
+
+## The prelude experiment
+
+`prelude` is the wrapped setup with the server putting `PRELUDE` (in `sandbox-site.mjs`) at the
+top of every JavaScript response. Its files are served under `/api/apps-sandbox/p/`. To run only
+that setup against its comparisons, add `&configs=prelude,wrapped,control&subject=prelude` to the
+test page URL.
+
+Channels without a URL tag each get their own receiver port (`public/lib/slots.js`). DNS hints use
+host names under `gasb.example`, which nobody serves, so they show up only in a DNS log. The matrix
+reads those logs itself: the Chromium and Electron net log, Firefox `MOZ_LOG`, and for WebKit the
+`dns-log.c` shim. Build the shim with `gcc -shared -fPIC -O2 -o dns-log.so dns-log.c -ldl` and pass
+it as `DNS_SHIM=<path>`. By hand on a Mac, run `sudo tcpdump -l -n -i any udp port 53 | grep gasb`
+while the page runs.
