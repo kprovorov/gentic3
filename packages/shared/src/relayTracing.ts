@@ -29,17 +29,17 @@ export interface RelayClientTracingResource {
 }
 
 export class RelayClientTracer extends Context.Reference(
-  "@t3tools/shared/relayTracing/RelayClientTracer",
+  "@gentic/shared/relayTracing/RelayClientTracer",
   {
     defaultValue: () => Option.none<Tracer.Tracer>(),
   },
 ) {}
 
-class LocalTracer extends Context.Reference("@t3tools/shared/relayTracing/LocalTracer", {
+class LocalTracer extends Context.Reference("@gentic/shared/relayTracing/LocalTracer", {
   defaultValue: () => Option.none<Tracer.Tracer>(),
 }) {}
 
-/** Export only T3 Connect spans; wrap local work with {@link withLocalTracing}. */
+/** Export only Gentic Connect spans; wrap local work with {@link withLocalTracing}. */
 export const withRelayClientTracing = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
@@ -154,7 +154,7 @@ export function nonInterferingTracer(
           if (safeEnd < startTime || safeEnd > finished) {
             safeEnd = finished < startTime ? startTime : finished;
           }
-          if (shift !== 0n || safeEnd !== endTime) attribute("t3code.timestamp_corrected", true);
+          if (shift !== 0n || safeEnd !== endTime) attribute("gentic.timestamp_corrected", true);
           end(safeEnd, traceSafeExit(exit));
         } catch {}
       };
@@ -257,11 +257,11 @@ export function layer(
       serviceName: resource.serviceName,
       serviceVersion: resource.serviceVersion,
       attributes: {
-        "service.namespace": "t3code",
+        "service.namespace": "gentic",
         "service.instance.id": resource.serviceInstanceId,
         "service.runtime": resource.runtime,
-        "t3code.component": resource.component ?? "relay-client",
-        "t3code.client.surface": resource.client,
+        "gentic.component": resource.component ?? "relay-client",
+        "gentic.client.surface": resource.client,
         ...resource.attributes,
       },
     },

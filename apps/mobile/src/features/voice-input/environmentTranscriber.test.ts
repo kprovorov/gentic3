@@ -1,4 +1,4 @@
-import type { SpeechUpload } from "@t3tools/shared/speech";
+import type { SpeechUpload } from "@gentic/shared/speech";
 import { expect, it, vi } from "vite-plus/test";
 import { createEnvironmentTranscriber } from "./environmentTranscriber";
 

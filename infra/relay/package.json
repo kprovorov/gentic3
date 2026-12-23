@@ -1,5 +1,5 @@
 {
-  "name": "t3code-relay",
+  "name": "gentic-relay",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,10 +22,10 @@
     "@distilled.cloud/cloudflare": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@effect/sql-sqlite-do": "catalog:",
+    "@gentic/contracts": "workspace:*",
+    "@gentic/shared": "workspace:*",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/shared": "workspace:*",
     "alchemy": "catalog:",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "catalog:"

@@ -1,4 +1,4 @@
-import type { AssetResource, EnvironmentId } from "@t3tools/contracts";
+import type { AssetResource, EnvironmentId } from "@gentic/contracts";
 import { useState } from "react";
 
 import { type AssetUrlState, useAssetUrlState, useShownImageAssetUrlState } from "./assetUrls";

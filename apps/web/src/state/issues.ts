@@ -5,10 +5,10 @@ import {
   type IssueCandidatesTarget,
   type IssueListTarget,
   type MergedIssueList,
-} from "@t3tools/client-runtime/state/issues";
+} from "@gentic/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react";
-import type { EnvironmentId, IssueState, ThreadIssueLink } from "@t3tools/contracts";
+import type { EnvironmentId, IssueState, ThreadIssueLink } from "@gentic/contracts";
 import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";

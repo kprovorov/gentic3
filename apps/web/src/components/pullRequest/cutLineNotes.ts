@@ -1,6 +1,6 @@
-import { cutLineNoteStart } from "@t3tools/shared/diffCutLines";
+import { cutLineNoteStart } from "@gentic/shared/diffCutLines";
 
-const HIGHLIGHT_NAME = "t3-cut-line-note";
+const HIGHLIGHT_NAME = "gentic-cut-line-note";
 
 let highlight: Highlight | null = null;
 

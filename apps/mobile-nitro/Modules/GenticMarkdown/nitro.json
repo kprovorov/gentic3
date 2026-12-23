@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticmarkdown"],
+  "apple": {
+    "moduleName": "GenticMarkdown"
+  },
+  "android": {
+    "namespace": ["app", "genticmarkdown"],
+    "cxxLibName": "GenticMarkdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/vendor"]
+}

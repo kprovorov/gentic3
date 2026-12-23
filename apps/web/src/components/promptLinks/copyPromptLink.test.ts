@@ -1,7 +1,7 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId, type ComposerContextId } from "@t3tools/contracts";
-import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
-import { parseNewThreadLink } from "@t3tools/client-runtime/prompt-links";
+import { scopeThreadRef } from "@gentic/client-runtime/environment";
+import { EnvironmentId, ThreadId, type ComposerContextId } from "@gentic/contracts";
+import { formatComposerContextReference } from "@gentic/shared/composerContextReferences";
+import { parseNewThreadLink } from "@gentic/client-runtime/prompt-links";
 import { describe, expect, it } from "vite-plus/test";
 
 import { useComposerDraftStore } from "~/composerDraftStore";

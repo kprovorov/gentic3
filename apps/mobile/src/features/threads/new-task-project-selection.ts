@@ -1,12 +1,12 @@
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
+import type { EnvironmentConnectionPhase } from "@gentic/client-runtime/connection";
+import { availableScratchWorkspaceRoot } from "@gentic/client-runtime/operations/projects";
 import {
   isPickableProjectMember,
   isRepositoryRootProject,
-} from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { repositoryGroupingKeyOf, type EnvironmentId, type ServerConfig } from "@t3tools/contracts";
-import { fileBasename, foldLatinDiacritics } from "@t3tools/shared/path";
+} from "@gentic/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@gentic/client-runtime/state/shell";
+import { repositoryGroupingKeyOf, type EnvironmentId, type ServerConfig } from "@gentic/contracts";
+import { fileBasename, foldLatinDiacritics } from "@gentic/shared/path";
 
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import type { HomeProjectScope } from "../home/homeThreadList";

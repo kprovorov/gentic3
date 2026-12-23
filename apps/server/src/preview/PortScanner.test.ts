@@ -1,9 +1,9 @@
 import * as NodeNet from "node:net";
 
 import { it as effectIt } from "@effect/vitest";
-import { ThreadId, type DiscoveredLocalServer } from "@t3tools/contracts";
+import { ThreadId, type DiscoveredLocalServer } from "@gentic/contracts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@gentic/shared/HostProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -892,7 +892,7 @@ effectIt.effect.each(["linux", "darwin"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/51779
+// https://github.com/kprovorov/gentic3/issues/51779
 effectIt.effect.each(["linux", "darwin"] as const)(
   "does not list loopback ports of stdio MCP servers the agent CLI runs on %s",
   (platform) => {
@@ -954,7 +954,7 @@ effectIt.effect.each(["linux", "darwin"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/57211
+// https://github.com/kprovorov/gentic3/issues/57211
 effectIt.effect.each(
   (["linux", "darwin", "win32"] as const).flatMap((platform) =>
     (["binary", "npm launcher"] as const).map((cli) => ({ platform, cli })),
@@ -963,7 +963,7 @@ effectIt.effect.each(
   "does not pin a session on a stdio MCP server Codex starts outside its group ($platform, $cli)",
   ({ platform, cli }) => {
     // `codex app-server` starts each stdio MCP server as the leader of a new process group, with
-    // the thread id T3 Code passes in its env. The server opens a loopback port for itself.
+    // the thread id Gentic passes in its env. The server opens a loopback port for itself.
     const thread = ThreadId.make("thread-agent");
     const missing = FileSystem.makeNoop({});
     // From npm, `codex` is a Node launcher that runs the binary in its own group.
@@ -1393,7 +1393,7 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
   },
 );
 
-// https://github.com/pingdotgg/t3code/issues/63190
+// https://github.com/kprovorov/gentic3/issues/63190
 effectIt.effect("finds an agent's macOS server whose process.title hides its environment", () => {
   const thread = ThreadId.make("thread-agent");
   const marker = `${PortScanner.AGENT_THREAD_ENV}=${thread}`;

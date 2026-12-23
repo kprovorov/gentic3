@@ -6,4 +6,4 @@ export {
   sortHomeProjectScopes,
   type HomeProjectScope,
   type HomeProjectSortOrder,
-} from "@t3tools/client-runtime/state/home-project-scopes";
+} from "@gentic/client-runtime/state/home-project-scopes";

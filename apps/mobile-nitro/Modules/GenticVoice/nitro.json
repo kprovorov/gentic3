@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticvoice"],
+  "apple": {
+    "moduleName": "GenticVoice"
+  },
+  "android": {
+    "namespace": ["app", "genticvoice"],
+    "cxxLibName": "GenticVoice"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

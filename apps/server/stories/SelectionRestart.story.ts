@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderInstanceId, TurnItemId } from "@t3tools/contracts";
+import { ProviderInstanceId, TurnItemId } from "@gentic/contracts";
 import * as Effect from "effect/Effect";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import { checkpointWorkspace } from "@gentic/provider-testing/replayWorkspace";
 
 describe("Spec: Selection Restart & Account Switches", () => {
   const primaryId = ProviderInstanceId.make("codex_primary");
@@ -252,7 +252,9 @@ describe("Regressions: Selection Restart & Workspace Handoff", () => {
         const handoffTool = {
           id: TurnItemId.make(`turn-item:handoff:${mode}:tool`),
           type: "dynamic_tool",
-          toolName: exclusive ? "mcp__t3-code__t3_worktree_handoff" : "t3-code.t3_worktree_handoff",
+          toolName: exclusive
+            ? "mcp__gentic-app__gentic_worktree_handoff"
+            : "gentic-app.gentic_worktree_handoff",
           input: { branch: "repro-handoff" },
           output: null,
         } as const;

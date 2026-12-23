@@ -18,7 +18,7 @@ import {
   type RuntimeMode,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -645,10 +645,10 @@ export const Thread = {
         commandId: ctx.nextCommandId("watch-pr"),
         threadId: tid,
         host: "github.com",
-        repository: "pingdotgg/t3code",
+        repository: "kprovorov/gentic3",
         number,
         watching: true,
-        link: { url: `https://github.com/pingdotgg/t3code/pull/${number}`, source: "agent" },
+        link: { url: `https://github.com/kprovorov/gentic3/pull/${number}`, source: "agent" },
       }),
   }),
 
@@ -662,10 +662,10 @@ export const Thread = {
         commandId: ctx.nextCommandId("unwatch-pr"),
         threadId: tid,
         host: "github.com",
-        repository: "pingdotgg/t3code",
+        repository: "kprovorov/gentic3",
         number,
         watching: false,
-        link: { url: `https://github.com/pingdotgg/t3code/pull/${number}`, source: "agent" },
+        link: { url: `https://github.com/kprovorov/gentic3/pull/${number}`, source: "agent" },
       }),
   }),
 

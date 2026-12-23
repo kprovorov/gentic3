@@ -1,4 +1,4 @@
-import type { AssetResource, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { AssetResource, EnvironmentId, ThreadId } from "@gentic/contracts";
 import { useMemo } from "react";
 
 import { useImageAssetUrlState, useRefreshAssetUrl } from "../../state/assets";

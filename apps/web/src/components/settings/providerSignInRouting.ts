@@ -1,6 +1,6 @@
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { isLoopbackHost } from "@t3tools/shared/preview";
+import type { PreparedConnection } from "@gentic/client-runtime/connection";
+import type { EnvironmentId } from "@gentic/contracts";
+import { isLoopbackHost } from "@gentic/shared/preview";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentPresentations } from "../../state/presentation";

@@ -1,30 +1,30 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@gentic/client-runtime/errors";
 import {
   pullRequestLinkProject,
   resolveLinkPullRequestInput,
-} from "@t3tools/client-runtime/pull-request-link-input";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+} from "@gentic/client-runtime/pull-request-link-input";
+import { sourceControlClients } from "@gentic/client-runtime/source-control-clients";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@gentic/client-runtime/state/runtime";
 import {
   canStartThreadPullRequestWatch,
   planThreadPullRequestMutation,
-} from "@t3tools/client-runtime/thread-pull-request-compatibility";
+} from "@gentic/client-runtime/thread-pull-request-compatibility";
 import {
   openFirstPullRequestListLines,
   type PullRequestListLine,
   threadPullRequestKeyOf,
-} from "@t3tools/client-runtime/thread-pull-requests";
+} from "@gentic/client-runtime/thread-pull-requests";
 import {
   AuthOrchestrationOperateScope,
   type ScopedThreadRef,
   type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import { msg, select } from "gt-i18n";
 import { useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";

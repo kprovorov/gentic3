@@ -5,15 +5,15 @@ import {
   ThreadId,
   type OrchestrationMessageContext,
   type ServerProviderSkill,
-} from "@t3tools/contracts";
-import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
+} from "@gentic/contracts";
+import { collectComposerInlineTokens } from "@gentic/shared/composerInlineTokens";
+import { markdownMathRanges } from "@gentic/shared/markdownMath";
+import { serializeAssistantCitation } from "@gentic/shared/assistantCitations";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   formatComposerContextReference,
   projectComposerContextForProvider,
-} from "@t3tools/shared/composerContextReferences";
+} from "@gentic/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 import {
   composerContextEditorTokens,
@@ -24,7 +24,7 @@ import {
   uploadedComposerContext,
   serializeComposerMessageForServer,
 } from "./composerContext";
-import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
+import { pullRequestComposerContext } from "@gentic/client-runtime/pull-request-agent-tasks";
 
 const terminal = {
   version: 1 as const,

@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/state-key",
+  "name": "@gentic/state-key",
   "private": true,
   "type": "module",
   "scripts": {

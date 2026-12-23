@@ -4,13 +4,13 @@ import {
   scopeProject,
   type EnvironmentProject,
   type EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
+} from "@gentic/client-runtime/state/shell";
 import {
   type ArchivedSnapshotEntry,
   createArchivedThreadSnapshotsAtomFamily,
   makeArchivedThreadsEnvironmentKey,
-} from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentId, ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts";
+} from "@gentic/client-runtime/state/threads";
+import type { EnvironmentId, ScopedProjectRef, ScopedThreadRef } from "@gentic/contracts";
 import { AsyncResult } from "effect/reactivity";
 
 import { orchestrationEnvironment } from "../state/orchestration";

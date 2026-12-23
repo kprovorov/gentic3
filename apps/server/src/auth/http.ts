@@ -21,10 +21,10 @@ import {
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
   mcpClientScopes,
-} from "@t3tools/contracts";
-import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts";
-import { parseOAuthScope } from "@t3tools/shared/oauthScope";
-import { causeErrorTag } from "@t3tools/shared/observability";
+} from "@gentic/contracts";
+import type { AuthEnvironmentScope, DpopFailureReason } from "@gentic/contracts";
+import { parseOAuthScope } from "@gentic/shared/oauthScope";
+import { causeErrorTag } from "@gentic/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";

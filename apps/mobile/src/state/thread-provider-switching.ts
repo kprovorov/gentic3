@@ -1,6 +1,6 @@
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
-import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
+import type { EnvironmentThreadShell } from "@gentic/client-runtime/state/shell";
+import { threadSupportsProviderHandoff } from "@gentic/client-runtime/state/thread-workflows";
+import type { ThreadStructure } from "@gentic/client-runtime/state/models";
 
 type ThreadStartMarkers = Pick<
   EnvironmentThreadShell,

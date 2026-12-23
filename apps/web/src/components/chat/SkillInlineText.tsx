@@ -1,13 +1,13 @@
-import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
+import { collectComposerModelMentions } from "@gentic/client-runtime/composer-model-mentions";
 import {
   providerSkillHasFile,
   type ProviderMentionSkill,
-} from "@t3tools/client-runtime/providerSkills";
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+} from "@gentic/client-runtime/providerSkills";
+import type { EnvironmentId, ScopedThreadRef } from "@gentic/contracts";
+import { formatProviderSkillDisplayName } from "@gentic/shared/inlineSkills";
 import { T, useGT } from "gt-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
+import { matchInlineSkills } from "@gentic/shared/inlineSkills";
 
 import { useRightPanelStore } from "~/rightPanelStore";
 import { SKILL_CHIP_ICON_SVG } from "../composerInlineChip";

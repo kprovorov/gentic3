@@ -1,12 +1,12 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
+import { scopedThreadKey } from "@gentic/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@gentic/client-runtime/state/models";
+import { threadCanChangeProject } from "@gentic/client-runtime/state/peerLinks";
 import type {
   EnvironmentId,
   ProjectId,
   ScopedThreadRef,
   ThreadWorkspaceDestination,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import { Atom } from "effect/reactivity";
 
 import {

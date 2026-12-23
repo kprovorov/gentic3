@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["GenticTerminalModule"],
+    "podspecPath": "GenticTerminalNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.genticterminal.GenticTerminalModule"]
+  }
+}

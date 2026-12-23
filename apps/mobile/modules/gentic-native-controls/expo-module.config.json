@@ -1,0 +1,20 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["GenticNativeControlsModule", "GenticKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "GenticWorkspaceOrientationSubscriber",
+      "GenticMenuDismissTouchGateSubscriber",
+      "GenticBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.genticnativecontrols.GenticNativeControlsModule",
+      "expo.modules.genticnativecontrols.GenticWorkspaceNavigationModule",
+      "expo.modules.genticnativecontrols.GenticKeyboardCommandsModule",
+      "expo.modules.genticnativecontrols.GenticFoldPostureModule",
+      "expo.modules.genticnativecontrols.GenticSecretInputModule"
+    ]
+  }
+}

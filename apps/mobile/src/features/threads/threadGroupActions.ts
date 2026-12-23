@@ -1,17 +1,17 @@
-import { groupDraft, threadGroupEdits } from "@t3tools/client-runtime/thread-group-editor";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { groupDraft, threadGroupEdits } from "@gentic/client-runtime/thread-group-editor";
+import { errorDisplayMessage } from "@gentic/client-runtime/errors";
+import { runAtomCommand } from "@gentic/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@gentic/client-runtime/state/shell";
 import {
   threadGroupEditTargets,
   threadGroupName,
-} from "@t3tools/client-runtime/state/thread-groups";
+} from "@gentic/client-runtime/state/thread-groups";
 import {
   resolveThreadGroupHeadingAction,
   type ThreadGroupHeadingAction,
   type ThreadListGroupHeading,
-} from "@t3tools/client-runtime/state/thread-list";
-import { AuthOrchestrationOperateScope, type ThreadGroup } from "@t3tools/contracts";
+} from "@gentic/client-runtime/state/thread-list";
+import { AuthOrchestrationOperateScope, type ThreadGroup } from "@gentic/contracts";
 import * as Cause from "effect/Cause";
 import { getMessages, type M, msg, part, plural } from "gt-react-native";
 

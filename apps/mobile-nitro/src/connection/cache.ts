@@ -9,11 +9,11 @@ import {
   makeThreadCacheWriteOrder,
   storedThreadIsOlderThan,
   yieldToHostTimer,
-} from "@t3tools/client-runtime/platform";
-import { EnvironmentQueryStore } from "@t3tools/client-runtime/state/query-persistence";
-import { decodeStoredShellSnapshot } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ServerConfig, ServerProviders } from "@t3tools/contracts";
-import { ServerSettingsFullWire } from "@t3tools/contracts/settings";
+} from "@gentic/client-runtime/platform";
+import { EnvironmentQueryStore } from "@gentic/client-runtime/state/query-persistence";
+import { decodeStoredShellSnapshot } from "@gentic/client-runtime/state/shell";
+import { EnvironmentId, ServerConfig, ServerProviders } from "@gentic/contracts";
+import { ServerSettingsFullWire } from "@gentic/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -21,7 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { t3Platform, toArrayBuffer } from "../platform/native.ts";
+import { genticPlatform, toArrayBuffer } from "../platform/native.ts";
 import { onLiveThreadShellDrawn } from "../platform/startupTrace.ts";
 import { isListScrolling, waitForScrollIdle } from "../ui/uikit.ts";
 import { createImageStore } from "./imageStore.ts";
@@ -275,43 +275,45 @@ const paths = {
 };
 
 const sharedQueryStore = createEnvironmentQueryStore({
-  readFile: (path) => t3Platform().readCacheFile(path),
-  writeFile: (path, contents) => t3Platform().writeCacheFile(path, contents),
+  readFile: (path) => genticPlatform().readCacheFile(path),
+  writeFile: (path, contents) => genticPlatform().writeCacheFile(path, contents),
   waitUntilIdle: waitUntilScrollIdle,
 });
 
 export const queryStoreLayer = Layer.succeed(EnvironmentQueryStore, sharedQueryStore.store);
 
 export const imageStore = createImageStore({
-  readFile: (path) => t3Platform().readCacheFileBytes(path),
-  writeFile: (path, bytes) => t3Platform().writeCacheFileBytes(path, bytes),
-  removeFiles: (path) => t3Platform().removeCacheFiles(path),
-  filesSize: (path) => t3Platform().cacheFilesSize(path),
+  readFile: (path) => genticPlatform().readCacheFileBytes(path),
+  writeFile: (path, bytes) => genticPlatform().writeCacheFileBytes(path, bytes),
+  removeFiles: (path) => genticPlatform().removeCacheFiles(path),
+  filesSize: (path) => genticPlatform().cacheFilesSize(path),
   fileName: (key) =>
     Hex.encode(
-      new Uint8Array(t3Platform().digest("SHA-256", toArrayBuffer(new TextEncoder().encode(key)))),
+      new Uint8Array(
+        genticPlatform().digest("SHA-256", toArrayBuffer(new TextEncoder().encode(key))),
+      ),
     ),
 });
 
 /** Bytes the environment's cached files take on disk; 0 when it has none or the read fails. */
 export const environmentCacheSize = (environmentId: EnvironmentId): Promise<number> =>
-  t3Platform()
+  genticPlatform()
     .cacheFilesSize(paths.environment(environmentId))
     .catch(() => 0);
 
 const read = (path: string, operation: Operation) =>
   Effect.tryPromise({
-    try: () => t3Platform().readCacheFile(path),
+    try: () => genticPlatform().readCacheFile(path),
     catch: persistenceError(operation),
   });
 const write = (path: string, contents: string, operation: Operation) =>
   Effect.tryPromise({
-    try: () => t3Platform().writeCacheFile(path, contents),
+    try: () => genticPlatform().writeCacheFile(path, contents),
     catch: persistenceError(operation),
   });
 const remove = (path: string, operation: Operation) =>
   Effect.tryPromise({
-    try: () => t3Platform().removeCacheFiles(path),
+    try: () => genticPlatform().removeCacheFiles(path),
     catch: persistenceError(operation),
   });
 

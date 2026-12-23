@@ -1,19 +1,19 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./gentic.ts";
 
 test(
   "Quoted thread search finds an acronym before an accented title word",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
+  async ({ gentic, app, screen }) => {
+    const project = await gentic.project("demo");
     const composed = "Open APIÉditeur";
     const decomposed = "Open APIE\u0301diteur";
     const shouted = "Open APIE\u0301DITEUR";
-    await t3.thread({ project, title: shouted, messages: ["Start"] });
-    await t3.thread({ project, title: decomposed, messages: ["Start"] });
-    const thread = await t3.thread({ project, title: composed, messages: ["Start"] });
-    await t3.open(thread);
+    await gentic.thread({ project, title: shouted, messages: ["Start"] });
+    await gentic.thread({ project, title: decomposed, messages: ["Start"] });
+    const thread = await gentic.thread({ project, title: composed, messages: ["Start"] });
+    await gentic.open(thread);
 
     await screen.getByRole("combobox", "Search threads").fill('"open api"');
     const results = screen.getByRole("listbox", "Thread search results");

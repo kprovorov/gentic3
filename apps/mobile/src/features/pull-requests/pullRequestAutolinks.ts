@@ -1,5 +1,5 @@
-import { githubEmojiAliases } from "@t3tools/client-runtime/pull-request-markdown";
-import type { ReferenceAutolinker } from "@t3tools/client-runtime/pull-request-references";
+import { githubEmojiAliases } from "@gentic/client-runtime/pull-request-markdown";
+import type { ReferenceAutolinker } from "@gentic/client-runtime/pull-request-references";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";

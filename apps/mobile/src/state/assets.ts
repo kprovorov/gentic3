@@ -1,6 +1,6 @@
 import { useAtomMount, useAtomSubscribe, useAtomValue } from "@effect/atom-react";
-import { MarkedText, messageFromError, translatableMessage } from "@t3tools/client-runtime/errors";
-import { resolveFilesystemReadAccess } from "@t3tools/client-runtime/state/filesystem";
+import { MarkedText, messageFromError, translatableMessage } from "@gentic/client-runtime/errors";
+import { resolveFilesystemReadAccess } from "@gentic/client-runtime/state/filesystem";
 import {
   assetUrlStateFromResult,
   blockedAssetUrlState,
@@ -12,11 +12,11 @@ import {
   retainLoadedAssetUrl,
   retainShownAssetUrl,
   type ShownAssetUrl,
-} from "@t3tools/client-runtime/state/assets";
-import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+} from "@gentic/client-runtime/state/assets";
+import { executeAtomQuery, squashAtomCommandFailure } from "@gentic/client-runtime/state/runtime";
 import { msg, useMessages } from "gt-react-native";
 import { useState } from "react";
-import type { AssetResource, EnvironmentId } from "@t3tools/contracts";
+import type { AssetResource, EnvironmentId } from "@gentic/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

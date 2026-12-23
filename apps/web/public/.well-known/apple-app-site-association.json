@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.com.t3tools.t3code",
-          "ARK85ZXQ4Z.com.t3tools.t3code.preview",
-          "ARK85ZXQ4Z.com.t3tools.t3code.dev"
+          "0000000000.chat.gentic.app",
+          "0000000000.chat.gentic.app.preview",
+          "0000000000.chat.gentic.app.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

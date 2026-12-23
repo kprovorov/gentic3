@@ -1,27 +1,27 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@gentic/client-runtime/errors";
 import type {
   EnvironmentThreadShell,
   ThreadStructureTurnItem,
-} from "@t3tools/client-runtime/state/models";
+} from "@gentic/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { subagentCardDetail } from "@t3tools/client-runtime/state/subagent-display";
+} from "@gentic/client-runtime/state/runtime";
+import { subagentCardDetail } from "@gentic/client-runtime/state/subagent-display";
 import {
   BACKGROUND_WORK_STOP_RETRY_AFTER_MS,
   type PendingBackgroundWorkItem,
   presentPendingBackgroundWork,
   splitPendingBackgroundWork,
-} from "@t3tools/client-runtime/state/thread-execution";
+} from "@gentic/client-runtime/state/thread-execution";
 import {
   type SubagentThreadTarget,
   subagentThreadTarget,
-} from "@t3tools/client-runtime/state/thread-subagents";
-import { pullRequestAuthorPriority } from "@t3tools/client-runtime/thread-pull-requests";
-import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
+} from "@gentic/client-runtime/state/thread-subagents";
+import { pullRequestAuthorPriority } from "@gentic/client-runtime/thread-pull-requests";
+import { commandDisplayText } from "@gentic/client-runtime/work-log/command-label";
 import {
   type EnvironmentId,
   isOrchestrationV2WorkActive,
@@ -29,14 +29,14 @@ import {
   type ThreadId,
   type ThreadPullRequestLink,
   type TurnItemId,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import {
   isPullRequestWatchTask,
   type PendingBackgroundWorkTask,
   pullRequestWatchTaskId,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { formatDuration, formatLiveDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { terminalOutputPlainText } from "@t3tools/shared/terminalOutput";
+} from "@gentic/shared/orchestrationV2PendingBackgroundWork";
+import { formatDuration, formatLiveDuration } from "@gentic/shared/orchestrationTimingCopy";
+import { terminalOutputPlainText } from "@gentic/shared/terminalOutput";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult } from "effect/reactivity";
 import { msg, part, plural } from "gt-i18n";

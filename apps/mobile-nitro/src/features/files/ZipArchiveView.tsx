@@ -3,27 +3,27 @@ import {
   downloadWithRetry,
   filePreviewResponseSize,
   readFilePreviewSize,
-} from "@t3tools/client-runtime/file-preview";
-import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+} from "@gentic/client-runtime/file-preview";
+import { formatAttachmentSize } from "@gentic/client-runtime/state/attachments";
 import {
   ARCHIVE_ENTRY_MAX_BYTES,
   ARCHIVE_MAX_BYTES,
   boundedZip,
-} from "@t3tools/client-runtime/zip/bounded-zip";
-import { isZipError } from "@t3tools/client-runtime/zip/error";
-import { zipErrorText } from "@t3tools/client-runtime/zip/error-messages";
+} from "@gentic/client-runtime/zip/bounded-zip";
+import { isZipError } from "@gentic/client-runtime/zip/error";
+import { zipErrorText } from "@gentic/client-runtime/zip/error-messages";
 import {
   buildZipTree,
   flattenZipTree,
   zipFolderLabel,
   type ZipEntry,
-} from "@t3tools/client-runtime/zip/tree";
-import { filePreviewDelimiter, parseDelimitedPreview } from "@t3tools/shared/delimitedPreview";
+} from "@gentic/client-runtime/zip/tree";
+import { filePreviewDelimiter, parseDelimitedPreview } from "@gentic/shared/delimitedPreview";
 import {
   decodeFilePreviewText,
   filePreviewKind,
   hostPreviewMimeTypeFromExtension,
-} from "@t3tools/shared/filePreview";
+} from "@gentic/shared/filePreview";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";

@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { resolveCheckoutBranch } from "@t3tools/client-runtime/checkout-branch";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { trimAsciiWhitespace, type VcsRef } from "@t3tools/contracts";
-import { sanitizeFeatureBranchName } from "@t3tools/shared/git";
+import { resolveCheckoutBranch } from "@gentic/client-runtime/checkout-branch";
+import { runAtomCommand } from "@gentic/client-runtime/state/runtime";
+import { trimAsciiWhitespace, type VcsRef } from "@gentic/contracts";
+import { sanitizeFeatureBranchName } from "@gentic/shared/git";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useEffect, useMemo, useState } from "react";
