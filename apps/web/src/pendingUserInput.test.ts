@@ -1,7 +1,7 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@gentic/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
-import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+import { formatInlineContextReference } from "@gentic/client-runtime/composer-editor/inline-context-references";
+import { threadContextRecord } from "@gentic/shared/composerContextReferences";
 
 import {
   answerContextRecords,

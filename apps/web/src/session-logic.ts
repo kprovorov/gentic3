@@ -1,6 +1,6 @@
-import type { ThreadStructure, ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
+import type { ThreadStructure, ThreadStructureRuntime } from "@gentic/client-runtime/state/shell";
 import { mSource, msg, plural, part } from "gt-react";
-import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
+import { resolveThreadWorkingStartedAt } from "@gentic/client-runtime/state/models";
 import {
   type AssetResource,
   type OrchestrationV2Checkpoint,
@@ -16,36 +16,36 @@ import {
   type ThreadId,
   type TurnItemId,
   type OrchestrationV2RunStatus,
-} from "@t3tools/contracts";
-import { extractToolActivityPresentation } from "@t3tools/client-runtime/work-log/tool-presentation";
-import { classifyToolActivity, collectToolFilePaths } from "@t3tools/shared/toolActivity";
-import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivityCopy";
-import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
-import type { McpAppReference } from "@t3tools/shared/mcpApp";
+} from "@gentic/contracts";
+import { extractToolActivityPresentation } from "@gentic/client-runtime/work-log/tool-presentation";
+import { classifyToolActivity, collectToolFilePaths } from "@gentic/shared/toolActivity";
+import { formatReadToolLabel, formatSearchToolLabel } from "@gentic/shared/toolActivityCopy";
+import type { HtmlRenderReference } from "@gentic/shared/htmlRender";
+import { turnItemDetailRevision } from "@gentic/client-runtime/work-log/item-detail";
+import type { McpAppReference } from "@gentic/shared/mcpApp";
 import {
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   sentMessageFromToolItem,
-} from "@t3tools/shared/toolOutput";
+} from "@gentic/shared/toolOutput";
 import {
   contextCompactionLabel,
   providerErrorPresentation,
   workEntryIndicatesToolFailure,
-} from "@t3tools/client-runtime/work-log/presentation";
-import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
-import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
+} from "@gentic/client-runtime/work-log/presentation";
+import type { ThreadCheckpointSummary } from "@gentic/client-runtime/state/thread-checkpoints";
+import type { ThreadHistoryGapSeam } from "@gentic/client-runtime/state/threads";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import type { ThreadRunSummary, ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
-import { threadRuntimeHasInterruptibleRun } from "@t3tools/client-runtime/state/thread-execution";
+} from "@gentic/client-runtime/state/thread-requests";
+import type { ThreadRunSummary, ThreadRuntimeSummary } from "@gentic/client-runtime/state/shell";
+import { threadRuntimeHasInterruptibleRun } from "@gentic/client-runtime/state/thread-execution";
 import {
   turnItemIsWithdrawnReply,
   turnItemIsWorkspacePreparation,
-} from "@t3tools/client-runtime/state/turn-item-presentation";
+} from "@gentic/client-runtime/state/turn-item-presentation";
 
 import {
   isImageAttachment,
@@ -60,7 +60,7 @@ import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
 
-export { workEntryDisplayIndicatesToolFailure } from "@t3tools/client-runtime/work-log/presentation";
+export { workEntryDisplayIndicatesToolFailure } from "@gentic/client-runtime/work-log/presentation";
 
 export type WorkLogToolLifecycleStatus =
   | "idle"
@@ -71,7 +71,7 @@ export type WorkLogToolLifecycleStatus =
   | "stopped";
 
 export interface WorkLogEntry {
-  readonly questionAnswer?: import("@t3tools/contracts").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@gentic/contracts").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly runId?: RunId | null;

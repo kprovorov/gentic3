@@ -1,14 +1,14 @@
-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
-import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
+import { canShareWithGuest } from "@gentic/client-runtime/state/guest-share";
+import { threadRuntimeCanArchive } from "@gentic/client-runtime/state/models";
+import { threadCanChangeProject } from "@gentic/client-runtime/state/peerLinks";
+import { homeProjectGroupOrder } from "@gentic/client-runtime/state/home-project-scopes";
 import {
   sameProjectGroupOrder,
   sortProjectsByGroupOrder,
-} from "@t3tools/client-runtime/state/project-grouping";
-import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
+} from "@gentic/client-runtime/state/project-grouping";
+import { quietThreadShellList } from "@gentic/client-runtime/state/threads";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@gentic/client-runtime/state/runtime";
 import {
   claimThreadOpen,
   filterSearchableThreads,
@@ -16,13 +16,13 @@ import {
   threadSearchSubject,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
-} from "@t3tools/client-runtime/state/thread-search";
-import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
+} from "@gentic/client-runtime/state/thread-search";
+import { pickTriageEnvironment } from "@gentic/client-runtime/state/triage-target";
 import {
   type EnvironmentId,
   type ScopedThreadRef,
   THREAD_JUMP_KEYBINDING_COMMANDS,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import {
   foldSearchQuery,
   PALETTE_MESSAGE_LIMIT,
@@ -30,10 +30,10 @@ import {
   projectSearchPathTerm,
   rankMessageMatches,
   threadRecentUse,
-} from "@t3tools/shared/paletteSearch";
-import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
-import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
-import { T3UIKit } from "app-t3uikit";
+} from "@gentic/shared/paletteSearch";
+import { searchMatchHintLabel } from "@gentic/shared/paletteSearchCopy";
+import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@gentic/shared/textDirection";
+import { GenticUIKit } from "app-genticuikit";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import {
@@ -948,8 +948,8 @@ const paletteThreadShellsAtom = quietThreadShellList(
   { followOpens: true },
 );
 
-let nativeUIKit: T3UIKit | undefined;
-const uikit = () => (nativeUIKit ??= new T3UIKit());
+let nativeUIKit: GenticUIKit | undefined;
+const uikit = () => (nativeUIKit ??= new GenticUIKit());
 let paletteController: ViewController | undefined;
 
 export function registerCommandPaletteCommandRunner(

@@ -18,18 +18,18 @@ import {
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
   type ProviderOptionSelection,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+} from "@gentic/contracts";
+import * as IdAllocator from "@gentic/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@gentic/provider-core/server/McpProviderSessions";
 import {
   EMPTY_MCP_PROVIDER_SESSION_TOOLS,
   type McpProviderSessionTools,
-} from "@t3tools/provider-core/server/mcpSession";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import { toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@gentic/provider-core/server/mcpSession";
+import * as ProviderAdapter from "@gentic/provider-core/server/ProviderAdapter";
+import * as ProviderContinuationRequests from "@gentic/provider-core/server/ProviderContinuationRequests";
+import * as ProviderHost from "@gentic/provider-core/server/ProviderHost";
+import * as AdapterHarness from "@gentic/provider-testing/adapterHarness";
+import { toolOutputImages } from "@gentic/shared/toolOutput";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -157,7 +157,7 @@ const setUserTools = Effect.fn("setUserTools")(function* (
     threadId,
     providerSessionId: `mcp-${threadId}`,
     providerInstanceId: ProviderInstanceId.make("opencode-test"),
-    endpoint: "http://t3.invalid/mcp",
+    endpoint: "http://gentic.invalid/mcp",
     authorizationHeader: "Bearer test",
     browserToolsAvailable: false,
     tools: { ...EMPTY_MCP_PROVIDER_SESSION_TOOLS, ...tools },
@@ -1316,7 +1316,7 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
           yield* Fiber.join(opened);
           return added;
         });
-        assert.deepEqual(yield* register("mcp-owned", true), ["t3-code", "hangs", "reports"]);
+        assert.deepEqual(yield* register("mcp-owned", true), ["gentic-app", "hangs", "reports"]);
         assert.deepEqual(yield* register("mcp-ext", false), []);
 
         const enabled = yield* Ref.make(true);
@@ -2659,7 +2659,7 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
                 type: "text",
                 text: "since",
                 synthetic: true,
-                metadata: { t3CompactedFrom: { id: head, count: msgs.length, snapshot } },
+                metadata: { genticCompactedFrom: { id: head, count: msgs.length, snapshot } },
               },
             ],
           },

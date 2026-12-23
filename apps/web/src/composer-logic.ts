@@ -1,22 +1,22 @@
 import "./composer-markdown-math";
-import type { ClientSettings } from "@t3tools/contracts/settings";
+import type { ClientSettings } from "@gentic/contracts/settings";
 import type {
   AssistantCitation,
   EnvironmentId,
   ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
-import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
-import type { ComposerPathSearchTarget } from "@t3tools/client-runtime/state/threads";
+} from "@gentic/contracts";
+import { composerRequiresModifier } from "@gentic/client-runtime/composer-shortcut-context";
+import type { ComposerPathSearchTarget } from "@gentic/client-runtime/state/threads";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@t3tools/shared/assistantCitations";
-import type { ComposerContextReferenceOccurrence } from "@t3tools/shared/composerContextReferences";
-import { detectComposerTrigger, type ComposerTrigger } from "@t3tools/shared/composerTrigger";
+} from "@gentic/shared/assistantCitations";
+import type { ComposerContextReferenceOccurrence } from "@gentic/shared/composerContextReferences";
+import { detectComposerTrigger, type ComposerTrigger } from "@gentic/shared/composerTrigger";
 import {
   splitPromptIntoComposerSegments,
   type ComposerPromptSegment,
-} from "@t3tools/client-runtime/composer-editor/mentions";
+} from "@gentic/client-runtime/composer-editor/mentions";
 
 import {
   resolveShortcutCommand,
@@ -28,7 +28,7 @@ export {
   detectComposerTrigger,
   type ComposerTrigger,
   type ComposerTriggerKind,
-} from "@t3tools/shared/composerTrigger";
+} from "@gentic/shared/composerTrigger";
 export type ComposerSlashCommand = "model" | "secret" | "side" | "btw" | "clear" | "fork";
 export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
 
@@ -270,4 +270,4 @@ export function extendReplacementRangeForTrailingSpace(
   return text[rangeEnd] === " " ? rangeEnd + 1 : rangeEnd;
 }
 
-export { replaceTextRange } from "@t3tools/shared/composerTrigger";
+export { replaceTextRange } from "@gentic/shared/composerTrigger";

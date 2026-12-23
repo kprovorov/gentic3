@@ -14,14 +14,14 @@ import {
   type UsageLimitSourceId,
   isSecretReference,
   secretSettingsFields,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import * as Predicate from "effect/Predicate";
-import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
-import { cursorClient } from "@t3tools/provider-cursor/client";
-import { kiroClient } from "@t3tools/provider-kiro/client";
-import { museClient } from "@t3tools/provider-muse/client";
-import { openCodeClient } from "@t3tools/provider-opencode/client";
-import { piClient } from "@t3tools/provider-pi/client";
+import { acpRegistryClient } from "@gentic/provider-acp-registry/client";
+import { cursorClient } from "@gentic/provider-cursor/client";
+import { kiroClient } from "@gentic/provider-kiro/client";
+import { museClient } from "@gentic/provider-muse/client";
+import { openCodeClient } from "@gentic/provider-opencode/client";
+import { piClient } from "@gentic/provider-pi/client";
 import {
   readSecretFieldValues,
   SOURCE_CONTROL_HOST_SECRET_FIELDS,

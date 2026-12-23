@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "gentichighlights"],
+  "apple": {
+    "moduleName": "GenticHighlights"
+  },
+  "android": {
+    "namespace": ["app", "gentichighlights"],
+    "cxxLibName": "GenticHighlights"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/lexer"]
+}

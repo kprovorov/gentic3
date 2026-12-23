@@ -2,14 +2,14 @@ import {
   assistantCitationsToPlainText,
   collectAssistantCitations,
   splitsSurrogatePair,
-} from "@t3tools/shared/assistantCitations";
-import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { scriptNumber } from "@t3tools/shared/scriptNumber";
-import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+} from "@gentic/shared/assistantCitations";
+import { GITHUB_ALERT_MARKER } from "@gentic/shared/markdownGithubAlerts";
+import { scriptNumber } from "@gentic/shared/scriptNumber";
+import { parseThreadLinkHref } from "@gentic/shared/threadLinks";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
+} from "@gentic/shared/composerContextReferences";
 import type { Nodes } from "hast";
 
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@gentic/contracts";
 import { mSource, msg } from "gt-react";
 
 import type {

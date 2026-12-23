@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { EnvironmentId, McpServerName, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, McpServerName, ProviderInstanceId, ThreadId } from "@gentic/contracts";
 
 import { acpMcpContext, acpUnnamedTextEndsInsideCode } from "./adapter.ts";
 
@@ -31,17 +31,17 @@ describe("acpMcpContext", () => {
           fingerprint: "",
         },
       },
-      { command: "/usr/bin/t3", entrypoint: undefined },
+      { command: "/usr/bin/gentic", entrypoint: undefined },
       true,
       undefined,
       undefined,
     );
     const bridged = context.servers.find((server) => server.name === "notes");
     expect(bridged).toMatchObject({
-      command: "/usr/bin/t3",
+      command: "/usr/bin/gentic",
       env: expect.arrayContaining([
-        { name: "T3_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
-        { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
+        { name: "GENTIC_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
+        { name: "GENTIC_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
       ]),
     });
     // An agent that takes HTTP gets the gateway address directly.

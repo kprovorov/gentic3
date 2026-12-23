@@ -2,12 +2,12 @@ import {
   AuthPreviewOperateScope,
   type BrowserLinkTarget,
   type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 
 import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";
 import { readEnvironmentScope } from "~/state/session";
 import { isPreviewAvailableFor } from "./previewRuntime";
-import { isWebUrl } from "@t3tools/shared/url";
+import { isWebUrl } from "@gentic/shared/url";
 
 export { isWebUrl };
 

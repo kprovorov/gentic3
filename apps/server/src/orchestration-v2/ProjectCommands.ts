@@ -1,4 +1,4 @@
-import { graphemeSegmenter } from "@t3tools/shared/graphemes";
+import { graphemeSegmenter } from "@gentic/shared/graphemes";
 
 import {
   type CommandId,
@@ -11,8 +11,8 @@ import {
   type ProjectTrackedFolder,
   SCRIPT_RUN_COMMAND_PATTERN,
   type ThreadEnvMode,
-} from "@t3tools/contracts";
-import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
+} from "@gentic/contracts";
+import { countProjectMonogramGraphemes } from "@gentic/shared/projectMonogram";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

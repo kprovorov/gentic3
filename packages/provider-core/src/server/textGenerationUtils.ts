@@ -1,6 +1,6 @@
-import { graphemePrefix } from "@t3tools/shared/graphemes";
+import { graphemePrefix } from "@gentic/shared/graphemes";
 
-import { TextGenerationError } from "@t3tools/contracts";
+import { TextGenerationError } from "@gentic/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

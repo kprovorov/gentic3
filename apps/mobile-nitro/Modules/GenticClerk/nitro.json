@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticclerk"],
+  "apple": {
+    "moduleName": "GenticClerk"
+  },
+  "android": {
+    "namespace": ["app", "genticclerk"],
+    "cxxLibName": "GenticClerk"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

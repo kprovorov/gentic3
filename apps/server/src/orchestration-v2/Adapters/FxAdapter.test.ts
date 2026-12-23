@@ -1,15 +1,11 @@
 import { describe, it } from "@effect/vitest";
-import { ProviderInstanceId, type RuntimeMode, ThreadId } from "@t3tools/contracts";
-import { AcpScript, makeAcpContractDriver } from "@t3tools/provider-acp/testing";
-import { FxSettings } from "@t3tools/provider-fx/settings";
-import {
-  FX_ACP_CANCEL_BEHAVIOR,
-  FX_DRIVER_KIND,
-  makeFxAdapter,
-} from "@t3tools/provider-fx/testing";
-import * as AdapterContract from "@t3tools/provider-testing/adapterContract";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import { resolveSelfInvocation } from "@t3tools/shared/nodeRuntime";
+import { ProviderInstanceId, type RuntimeMode, ThreadId } from "@gentic/contracts";
+import { AcpScript, makeAcpContractDriver } from "@gentic/provider-acp/testing";
+import { FxSettings } from "@gentic/provider-fx/settings";
+import { FX_ACP_CANCEL_BEHAVIOR, FX_DRIVER_KIND, makeFxAdapter } from "@gentic/provider-fx/testing";
+import * as AdapterContract from "@gentic/provider-testing/adapterContract";
+import * as AdapterHarness from "@gentic/provider-testing/adapterHarness";
+import { resolveSelfInvocation } from "@gentic/shared/nodeRuntime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -121,7 +117,7 @@ const openFxSession = Effect.fn("openFxSession")(function* (input: {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-    prefix: `t3-fx-${input.scenario}-`,
+    prefix: `gentic-fx-${input.scenario}-`,
   });
   const statusPath = path.join(replayDir, "status.json");
   const transcript = yield* decodeAcpReplayTranscript(
@@ -251,7 +247,7 @@ describe("FxAdapter", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: `t3-fx-${scenario}-`,
+        prefix: `gentic-fx-${scenario}-`,
       });
       const statusPath = path.join(replayDir, "status.json");
       const sent =
@@ -371,7 +367,7 @@ describe("FxAdapter", () => {
       scenario: "supervised-mode-policy",
       runtimeMode: "approval-required",
       modeOptions: [
-        { id: "_t3/session-mode", value: "auto" },
+        { id: "_gentic/session-mode", value: "auto" },
         { id: "mode", value: "auto" },
       ],
       frames: [

@@ -1,4 +1,4 @@
-import type { PullRequestAction } from "@t3tools/contracts";
+import type { PullRequestAction } from "@gentic/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

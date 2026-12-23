@@ -10,10 +10,10 @@ import {
   ProviderInstanceId,
   type ProviderReplayEntry,
   ThreadId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+} from "@gentic/contracts";
+import * as IdAllocator from "@gentic/provider-core/server/IdAllocator";
+import { readProviderReplayTranscript } from "@gentic/provider-testing/replayTranscript";
+import { checkpointWorkspace } from "@gentic/provider-testing/replayWorkspace";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

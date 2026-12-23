@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticreviewdiff"],
+  "apple": {
+    "moduleName": "GenticReviewDiff"
+  },
+  "android": {
+    "namespace": ["app", "genticreviewdiff"],
+    "cxxLibName": "GenticReviewDiff"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

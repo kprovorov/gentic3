@@ -1,8 +1,8 @@
-import { createThreadJumpHints } from "@t3tools/client-runtime/thread-jump-hints";
+import { createThreadJumpHints } from "@gentic/client-runtime/thread-jump-hints";
 import {
   THREAD_JUMP_KEYBINDING_COMMANDS,
   type ThreadJumpKeybindingCommand,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 
 export type HardwareKeyboardCommand =
   | ThreadJumpKeybindingCommand

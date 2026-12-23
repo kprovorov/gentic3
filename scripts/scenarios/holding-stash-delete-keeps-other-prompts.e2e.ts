@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./gentic.ts";
 
 test(
   "holding the stash delete shortcut removes only one prompt",
   WEB,
-  async ({ t3, app, screen, browser }) => {
-    await t3.project("demo");
-    await t3.open();
+  async ({ gentic, app, screen, browser }) => {
+    await gentic.project("demo");
+    await gentic.open();
 
     const composer = screen.getByRole("textbox");
     await composer.fill("Keep this prompt");

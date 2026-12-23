@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { formatCompactRelativeTime } from "@gentic/client-runtime/relative-time";
 import {
   changeThreadSwipe,
   hasDefaultThreadSwipes,
   DEFAULT_THREAD_SWIPES,
   THREAD_SWIPE_ACTIONS,
-} from "@t3tools/client-runtime/state/thread-list";
-import type { ThreadListProvider } from "@t3tools/client-runtime/state/thread-list-environments";
-import { resolveThreadProviderInstance } from "@t3tools/client-runtime/state/thread-provider-instance";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+} from "@gentic/client-runtime/state/thread-list";
+import type { ThreadListProvider } from "@gentic/client-runtime/state/thread-list-environments";
+import { resolveThreadProviderInstance } from "@gentic/client-runtime/state/thread-provider-instance";
+import { resolveThreadActivityTimestamp } from "@gentic/client-runtime/state/thread-sort";
 import {
   findSidebarRowToken,
   insertSidebarRowSpacer,
@@ -27,12 +27,12 @@ import {
   type SidebarRowLayout,
   type SidebarRowLine,
   type SidebarRowToken,
-} from "@t3tools/client-runtime/thread-row-layout";
+} from "@gentic/client-runtime/thread-row-layout";
 import {
   previewThreads,
   seededPreviewRandom,
-} from "@t3tools/client-runtime/thread-row-preview-threads";
-import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+} from "@gentic/client-runtime/thread-row-preview-threads";
+import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@gentic/contracts";
 import { msg } from "gt-i18n";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Text, View } from "nitro-ui-renderer";

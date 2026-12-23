@@ -1,4 +1,4 @@
-import type { PullRequestAction, PullRequestDetail } from "@t3tools/contracts";
+import type { PullRequestAction, PullRequestDetail } from "@gentic/contracts";
 
 export type PullRequestActionSubject = Pick<
   PullRequestDetail,

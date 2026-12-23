@@ -1,5 +1,6 @@
-const PROJECT_ID = "d763fcb8-d37c-41ea-a773-b54a0ab4a454";
-const APP_SCHEME = "t3-code";
+// Your Expo project id, as in apps/mobile/app.config.ts.
+const PROJECT_ID = "00000000-0000-4000-8000-000000000000";
+const APP_SCHEME = "gentic";
 
 function readState(body) {
   const match = /^<!-- mobile-preview(?:-(android|ios))? (\{.*\}) -->/.exec(body ?? "");

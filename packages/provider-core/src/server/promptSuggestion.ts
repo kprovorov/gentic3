@@ -1,6 +1,6 @@
-import { isCompactionCommandMessage, isDelegatedAppThread } from "@t3tools/contracts";
-import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
-import { causeErrorTag } from "@t3tools/shared/observability";
+import { isCompactionCommandMessage, isDelegatedAppThread } from "@gentic/contracts";
+import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@gentic/shared/composerContextReferences";
+import { causeErrorTag } from "@gentic/shared/observability";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import type * as Scope from "effect/Scope";

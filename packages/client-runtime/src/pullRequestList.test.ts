@@ -1,9 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  ProjectId,
-  SourceControlProviderKind,
-  type PullRequestListEntry,
-} from "@t3tools/contracts";
+import { ProjectId, SourceControlProviderKind, type PullRequestListEntry } from "@gentic/contracts";
 
 import {
   DEFAULT_PR_LIST_CONTROLS,
@@ -22,10 +18,10 @@ function entry(
     host: "github.com",
     projectId: ProjectId.make("project"),
     projectTitle: "code",
-    repository: "t3/code",
+    repository: "gentic/code",
     number,
     title: `PR ${number}`,
-    url: `https://github.com/t3/code/pull/${number}`,
+    url: `https://github.com/gentic/code/pull/${number}`,
     author: null,
     headBranch: "feature",
     baseBranch: "main",

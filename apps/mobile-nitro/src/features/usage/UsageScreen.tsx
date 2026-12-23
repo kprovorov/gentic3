@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
-import { usageProgress } from "@t3tools/client-runtime/state/usage-progress";
-import { type EnvironmentId, type UsageProviderKind } from "@t3tools/contracts";
+import { toggleUsageProvider } from "@gentic/client-runtime/state/usage";
+import { usageProgress } from "@gentic/client-runtime/state/usage-progress";
+import { type EnvironmentId, type UsageProviderKind } from "@gentic/contracts";
 import {
   enumerateDays,
   enumerateHourStarts,
@@ -12,16 +12,16 @@ import {
   formatTokens,
   formatUsd,
   makeWindow,
-} from "@t3tools/shared/usageFormat";
-import { formatCacheSavings, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
-import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
-import { collectExternalUsageLinks } from "@t3tools/shared/usageLimitsCopy";
+} from "@gentic/shared/usageFormat";
+import { formatCacheSavings, usageSourceMessages } from "@gentic/shared/usageFormatCopy";
+import { CHATGPT_USAGE_URL } from "@gentic/shared/usageLimits";
+import { collectExternalUsageLinks } from "@gentic/shared/usageLimitsCopy";
 import {
   isModelCostUnknown,
   splitOutputTokens,
   type DailyTotals,
   type MergedUsage,
-} from "@t3tools/shared/usageMerge";
+} from "@gentic/shared/usageMerge";
 import { msg, part, plural, type Msg } from "gt-i18n";
 import {
   type ReactNode,

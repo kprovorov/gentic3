@@ -19,9 +19,9 @@ import * as Layer from "effect/Layer";
 
 import * as Electron from "electron";
 
-import * as NetService from "@t3tools/shared/Net";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { WindowsPathRegistry, makeWindowsPathReader } from "@t3tools/shared/shell";
+import * as NetService from "@gentic/shared/Net";
+import * as HostProcess from "@gentic/shared/HostProcess";
+import { WindowsPathRegistry, makeWindowsPathReader } from "@gentic/shared/shell";
 
 import * as DesktopIpc from "./ipc/DesktopIpc.ts";
 import * as ElectronApp from "./electron/ElectronApp.ts";

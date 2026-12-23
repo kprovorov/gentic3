@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Gentic Mobile"
+  short_description: "Test iOS and Android in Gentic's Device panel"
+  default_prompt: "Use $test-gentic-mobile to verify the affected native mobile flow through Gentic's Device panel and AgentDevice."

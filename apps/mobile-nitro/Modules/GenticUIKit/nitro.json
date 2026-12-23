@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticuikit"],
+  "apple": {
+    "moduleName": "GenticUIKit"
+  },
+  "android": {
+    "namespace": ["app", "genticuikit"],
+    "cxxLibName": "GenticUIKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

@@ -1,13 +1,13 @@
-import { createAttachmentEnvironmentAtoms } from "@t3tools/client-runtime/state/attachments";
-import type { AtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { createAttachmentEnvironmentAtoms } from "@gentic/client-runtime/state/attachments";
+import type { AtomCommand } from "@gentic/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   EnvironmentAuthorizationError,
   type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@gentic/contracts";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-react-native";
-import { withI18nMessage } from "@t3tools/client-runtime/errors";
+import { withI18nMessage } from "@gentic/client-runtime/errors";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { readEnvironmentScope } from "./session";

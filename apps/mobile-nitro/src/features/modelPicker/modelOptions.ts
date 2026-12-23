@@ -1,5 +1,5 @@
-import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
+import { resolveModelShortName } from "@gentic/client-runtime/provider-clients";
+import { resolveProviderInstanceDisplayName } from "@gentic/client-runtime/state/provider-instance-display";
 import {
   isManagedDriverAllowed,
   isProviderDriverKind,
@@ -10,8 +10,8 @@ import {
   type ProviderOptionSelection,
   type RuntimeMode,
   type ServerConfig,
-} from "@t3tools/contracts";
-import { getProviderOptionDescriptors } from "@t3tools/shared/model";
+} from "@gentic/contracts";
+import { getProviderOptionDescriptors } from "@gentic/shared/model";
 
 export type ModelOption = {
   readonly key: string;

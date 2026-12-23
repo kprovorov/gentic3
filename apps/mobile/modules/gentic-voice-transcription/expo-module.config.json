@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["GenticVoiceTranscriptionModule"],
+    "podspecPath": "ios/GenticVoiceTranscription.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.genticvoicetranscription.GenticVoiceTranscriptionModule"]
+  }
+}

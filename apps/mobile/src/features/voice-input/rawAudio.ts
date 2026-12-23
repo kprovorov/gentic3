@@ -1,15 +1,15 @@
 import {
   clampFileAttachmentUploadBytes,
   fileAttachmentTooLargeMessage,
-} from "@t3tools/client-runtime/state/attachments";
-import { VoiceTranscriptionError } from "@t3tools/client-runtime/voice-input";
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts";
+} from "@gentic/client-runtime/state/attachments";
+import { VoiceTranscriptionError } from "@gentic/client-runtime/voice-input";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@gentic/contracts";
 import {
   encodeSpeechWav,
   m4aRecordingName,
   type SelectableAudioModel,
-} from "@t3tools/shared/speech";
-import { translatableMessage } from "@t3tools/client-runtime/errors";
+} from "@gentic/shared/speech";
+import { translatableMessage } from "@gentic/client-runtime/errors";
 import { getMessages, msg } from "gt-react-native";
 
 import {

@@ -1,12 +1,12 @@
 {
-  "name": "@t3tools/secret-provider-definitions",
+  "name": "@gentic/secret-provider-definitions",
   "private": true,
   "type": "module",
   "exports": {
     "./registry": "./src/registry.ts"
   },
   "dependencies": {
-    "@t3tools/secret-provider-core": "workspace:*",
-    "@t3tools/secret-provider-onepassword": "workspace:*"
+    "@gentic/secret-provider-core": "workspace:*",
+    "@gentic/secret-provider-onepassword": "workspace:*"
   }
 }

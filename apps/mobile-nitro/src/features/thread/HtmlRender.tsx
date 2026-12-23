@@ -1,4 +1,4 @@
-import type { AssetResource, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { AssetResource, EnvironmentId, ThreadId } from "@gentic/contracts";
 import {
   htmlRenderFileName,
   htmlRenderFrameHeight,
@@ -6,8 +6,8 @@ import {
   htmlRenderThemeMessage,
   type HtmlRenderReference,
   type HtmlRenderTheme,
-} from "@t3tools/shared/htmlRender";
-import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
+} from "@gentic/shared/htmlRender";
+import { themeColorWithAlpha } from "@gentic/shared/mobileTheme";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
@@ -28,7 +28,7 @@ const ROW_BOTTOM_MARGIN = 8;
 const ACTION_ROW_HEIGHT = 32;
 const FULL_SCREEN_GUTTER = 16;
 
-const OVERFLOW_MESSAGE_TYPE = "t3-html-render-overflow";
+const OVERFLOW_MESSAGE_TYPE = "gentic-html-render-overflow";
 
 // apps/mobile's HtmlRenderWebView: an inline frame reports whether its page overflows, and only
 // then takes scroll gestures from the timeline.

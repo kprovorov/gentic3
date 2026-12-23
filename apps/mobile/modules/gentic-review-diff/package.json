@@ -1,0 +1,17 @@
+{
+  "name": "@gentic/mobile-review-diff-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "GenticReviewDiffModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.genticreviewdiff.GenticReviewDiffModule"
+      ]
+    }
+  }
+}

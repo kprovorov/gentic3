@@ -1,8 +1,8 @@
-import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
-import { resolveChangeRequestLinkTarget } from "@t3tools/client-runtime/change-request-links";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId, type IssueRef } from "@t3tools/contracts";
+import { parsePullRequestAnchor } from "@gentic/shared/pullRequestAnchor";
+import { resolveChangeRequestLinkTarget } from "@gentic/client-runtime/change-request-links";
+import { sourceControlClients } from "@gentic/client-runtime/source-control-clients";
+import type { EnvironmentProject } from "@gentic/client-runtime/state/shell";
+import { EnvironmentId, ProjectId, type IssueRef } from "@gentic/contracts";
 
 /** The PullRequest route for a change request link from a project, or null for the browser. */
 export function nativePullRequestDestination(

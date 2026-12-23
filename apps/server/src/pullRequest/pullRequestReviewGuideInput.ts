@@ -2,9 +2,9 @@ import {
   pullRequestConversationThreads,
   type PullRequestActivity,
   type PullRequestDetail,
-} from "@t3tools/contracts";
-import type { ReviewGuideGenerationInput } from "@t3tools/provider-core/server/textGeneration";
-import { graphemePrefix } from "@t3tools/shared/graphemes";
+} from "@gentic/contracts";
+import type { ReviewGuideGenerationInput } from "@gentic/provider-core/server/textGeneration";
+import { graphemePrefix } from "@gentic/shared/graphemes";
 
 const SETTLED_REMARK_CHARS = 200;
 

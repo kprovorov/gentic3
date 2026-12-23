@@ -3,13 +3,13 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeVM from "node:vm";
-import { PI_T3_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
+import { PI_GENTIC_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
 
-// Only stub modules supplied by Pi and Node. A leftover T3 import must fail here.
-const source = NodeModule.stripTypeScriptTypes(PI_T3_MCP_EXTENSION_SOURCE)
+// Only stub modules supplied by Pi and Node. A leftover Gentic import must fail here.
+const source = NodeModule.stripTypeScriptTypes(PI_GENTIC_MCP_EXTENSION_SOURCE)
   .replace(/^import [^;]+ from "(?:node:[^"]+|@earendil-works\/pi-coding-agent|typebox)";/gm, "")
   .replace("export default async function", "async function");
-export const mcpExtensionScript = new NodeVM.Script(`${source}\nt3McpExtension(pi)`);
+export const mcpExtensionScript = new NodeVM.Script(`${source}\ngenticMcpExtension(pi)`);
 
 interface RegisteredTool {
   readonly name: string;
@@ -76,7 +76,7 @@ export async function loadMcpBridge(
   const tools: RegisteredTool[] = [];
   const requests: Array<{ readonly method: string; readonly params?: unknown }> = [];
   let activeTools = ["read"];
-  let bridgeSourcePath = "/fixture/pi-t3-extension.ts";
+  let bridgeSourcePath = "/fixture/pi-gentic-extension.ts";
   const transports: Array<{
     readonly url: string;
     readonly authorization: string;
@@ -104,11 +104,11 @@ export async function loadMcpBridge(
   await mcpExtensionScript.runInNewContext({
     process: {
       env: {
-        T3_MCP_BROWSER_TOOLS: options.browserToolsAvailable ? "1" : "0",
-        T3_MCP_URL: "http://fixture.invalid/mcp",
-        T3_MCP_BEARER_TOKEN: "fixture-token",
-        T3_PI_MCP_EXTENSION_PATH: "/fixture/pi-t3-extension.ts",
-        T3_PI_RUNTIME_MODE: options.runtimeMode,
+        GENTIC_MCP_BROWSER_TOOLS: options.browserToolsAvailable ? "1" : "0",
+        GENTIC_MCP_URL: "http://fixture.invalid/mcp",
+        GENTIC_MCP_BEARER_TOKEN: "fixture-token",
+        GENTIC_PI_MCP_EXTENSION_PATH: "/fixture/pi-gentic-extension.ts",
+        GENTIC_PI_RUNTIME_MODE: options.runtimeMode,
       },
     },
     AbortSignal,

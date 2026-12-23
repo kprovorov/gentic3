@@ -1,0 +1,4 @@
+interface:
+  display_name: "Gentic App Testing"
+  short_description: "Test web and desktop in Gentic's Browser panel"
+  default_prompt: "Use $test-gentic-app to verify the affected web or desktop flow through Gentic's Browser panel."

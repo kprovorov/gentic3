@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["gentichighlights"],
+  "ios": {
+    "iosModuleName": "GenticHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["gentichighlights"],
+    "androidCxxLibName": "gentichighlights"
+  },
+  "autolinking": {
+    "GenticHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridGenticHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

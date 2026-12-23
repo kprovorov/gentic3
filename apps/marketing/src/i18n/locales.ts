@@ -48,6 +48,3 @@ export const templateParts = (template: string): Array<string | { key: string }>
     .split(/(\{\w+\})/)
     .filter(Boolean)
     .map((part) => (/^\{\w+\}$/.test(part) ? { key: part.slice(1, -1) } : part));
-
-export const fillTemplate = (template: string, values: Record<string, string>): string =>
-  template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);

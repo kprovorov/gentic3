@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "genticplatform"],
+  "apple": {
+    "moduleName": "GenticPlatform"
+  },
+  "android": {
+    "namespace": ["app", "genticplatform"],
+    "cxxLibName": "GenticPlatform"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

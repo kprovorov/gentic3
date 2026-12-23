@@ -1,18 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
-import { deriveThreadCheckpointSummaries } from "@t3tools/client-runtime/state/thread-checkpoints";
-import { reviewTurnDiffText } from "@t3tools/client-runtime/state/thread-repositories";
-import { buildCheckpointDiffTargets } from "@t3tools/client-runtime/state/threads";
+import { deriveThreadCheckpointSummaries } from "@gentic/client-runtime/state/thread-checkpoints";
+import { reviewTurnDiffText } from "@gentic/client-runtime/state/thread-repositories";
+import { buildCheckpointDiffTargets } from "@gentic/client-runtime/state/threads";
 import {
   branchChangesStatusRevision,
   revisionedQuery,
   workingTreeStatusRevision,
-} from "@t3tools/client-runtime/state/revisionedQuery";
-import type { EnvironmentId, ScopedThreadRef, ThreadId, VcsStatusResult } from "@t3tools/contracts";
+} from "@gentic/client-runtime/state/revisionedQuery";
+import type { EnvironmentId, ScopedThreadRef, ThreadId, VcsStatusResult } from "@gentic/contracts";
 import {
   buildReviewCommentTarget,
   formatReviewSelectedRangeLabel,
   getSelectedReviewCommentLines,
-} from "@t3tools/shared/reviewCommentFormat";
+} from "@gentic/shared/reviewCommentFormat";
 import { AsyncResult } from "effect/reactivity";
 import { msg, plural, part } from "gt-i18n";
 import { useEffect, useMemo, useRef, useState } from "react";

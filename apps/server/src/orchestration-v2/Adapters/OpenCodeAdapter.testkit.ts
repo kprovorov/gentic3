@@ -1,26 +1,26 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import type { OpencodeClient } from "@opencode-ai/sdk/v2";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderReplayEntry, type ProviderReplayTranscript } from "@t3tools/contracts";
+import { ProviderReplayEntry, type ProviderReplayTranscript } from "@gentic/contracts";
 import * as Effect from "effect/Effect";
 import * as Duration from "effect/Duration";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { OpenCodeAdapterDriver } from "@t3tools/provider-opencode/server";
-import { OpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
-import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { ProviderAdapterDriverCreateError } from "@t3tools/provider-core/server/adapterDriver";
+import { OpenCodeAdapterDriver } from "@gentic/provider-opencode/server";
+import { OpenCodeDriver } from "@gentic/provider-opencode/server/driver";
+import * as OpenCodeRuntime from "@gentic/provider-opencode/server/OpenCodeRuntime";
+import * as TestProviderHost from "@gentic/provider-testing/TestProviderHost";
+import * as ProviderEventLoggers from "@gentic/provider-core/server/ProviderEventLoggers";
+import * as IdAllocator from "@gentic/provider-core/server/IdAllocator";
+import { ProviderAdapterDriverCreateError } from "@gentic/provider-core/server/adapterDriver";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import { type OrchestratorV2ProviderReplayHarness } from "../../../testkit/ProviderReplayHarness.ts";
 import {
   OPENCODE_DEFAULT_INSTANCE_ID,
   OPENCODE_PROVIDER,
   OPENCODE_SDK_PROTOCOL,
-} from "@t3tools/provider-opencode/testing";
+} from "@gentic/provider-opencode/testing";
 
 const OPENCODE_SDK_REPLAY_PROTOCOL = OPENCODE_SDK_PROTOCOL;
 

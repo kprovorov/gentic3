@@ -1,5 +1,5 @@
-import type { EnvironmentSpeechModel } from "@t3tools/contracts";
-import { foldSearchText } from "@t3tools/shared/path";
+import type { EnvironmentSpeechModel } from "@gentic/contracts";
+import { foldSearchText } from "@gentic/shared/path";
 
 const languageNames = new Map<string, Intl.DisplayNames>();
 

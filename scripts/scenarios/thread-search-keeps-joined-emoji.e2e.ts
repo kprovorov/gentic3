@@ -1,11 +1,11 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./gentic.ts";
 
-test("Thread search starts snippets with a whole emoji", WEB, async ({ t3, app, screen }) => {
-  const project = await t3.project("demo");
-  const thread = await t3.thread({ project, title: "Weekly notes", messages: ["Start"] });
-  await t3.open(thread);
+test("Thread search starts snippets with a whole emoji", WEB, async ({ gentic, app, screen }) => {
+  const project = await gentic.project("demo");
+  const thread = await gentic.thread({ project, title: "Weekly notes", messages: ["Start"] });
+  await gentic.open(thread);
 
   const composer = screen.getByRole("textbox");
   await composer.fill(`x${"👩‍💻".repeat(6)}--needlesample`);

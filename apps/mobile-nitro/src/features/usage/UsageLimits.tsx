@@ -1,8 +1,8 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { minuteTick } from "@t3tools/client-runtime/clock";
-import { providerClients } from "@t3tools/client-runtime/provider-clients";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { minuteTick } from "@gentic/client-runtime/clock";
+import { providerClients } from "@gentic/client-runtime/provider-clients";
+import { normalizeProviderAccentColor } from "@gentic/client-runtime/state/provider-instance-display";
+import type { EnvironmentId } from "@gentic/contracts";
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
@@ -14,12 +14,12 @@ import {
   type LimitAccount,
   type LimitPool,
   type LimitPoolWindow,
-} from "@t3tools/shared/usageLimits";
+} from "@gentic/shared/usageLimits";
 import {
   collectExternalUsageLinks,
   collectLimitNotices,
   cursorUsageWindowDetails,
-} from "@t3tools/shared/usageLimitsCopy";
+} from "@gentic/shared/usageLimitsCopy";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { memo, type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from "react";
