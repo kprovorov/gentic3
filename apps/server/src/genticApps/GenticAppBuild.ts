@@ -61,12 +61,6 @@ const relativeTo = (from: string, to: string) => {
   return up === 0 ? `./${rest}` : `${"../".repeat(up)}${rest}`;
 };
 
-const lineAt = (code: string, index: number) => {
-  let line = 1;
-  for (let i = 0; i < index; i++) if (code.charCodeAt(i) === 10) line++;
-  return line;
-};
-
 const syntaxProblem = (file: string, error: unknown): GenticAppBuildProblem => {
   const raw = error instanceof Error ? error.message : String(error);
   // "Error transforming App.tsx: Unexpected token (3:7)" carries its place in `loc` too.
@@ -155,11 +149,14 @@ export const buildGenticApp = (input: {
         message: "The entry file needs a default export: the app's root component.",
       });
     }
-    // Rewrite from the end so earlier offsets stay valid.
-    let rewritten = code;
-    for (const found of imports.toReversed()) {
+    // One forward pass: a file can hold thousands of imports, so nothing here rescans the file.
+    const parts: Array<string> = [];
+    let copied = 0;
+    let line = 1;
+    let counted = 0;
+    for (const found of imports) {
       if (found.d === -2) continue; // import.meta
-      const line = lineAt(code, found.s);
+      for (; counted < found.s; counted++) if (code.charCodeAt(counted) === 10) line++;
       const specifier = found.n;
       if (specifier === undefined) {
         problems.push({ file: path, line, message: "Import modules by a fixed name." });
@@ -188,12 +185,14 @@ export const buildGenticApp = (input: {
         continue;
       }
       // A dynamic import's range covers its quotes; a static one's does not.
-      rewritten =
-        found.d > -1
-          ? rewritten.slice(0, found.s) + JSON.stringify(replacement) + rewritten.slice(found.e)
-          : rewritten.slice(0, found.s) + replacement + rewritten.slice(found.e);
+      parts.push(
+        code.slice(copied, found.s),
+        found.d > -1 ? JSON.stringify(replacement) : replacement,
+      );
+      copied = found.e;
     }
-    modules.set(outputPath(path), rewritten);
+    parts.push(code.slice(copied));
+    modules.set(outputPath(path), parts.join(""));
   }
   return problems.length > 0 ? { _tag: "Failed", problems } : { _tag: "Built", modules };
 };
