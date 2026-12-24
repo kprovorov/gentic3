@@ -21,6 +21,19 @@
     }
   }
 
+  /* Its size follows the font size, which a ResizeObserver can then see. */
+  .gentic-chart-rem {
+    position: absolute;
+    width: 1rem;
+    visibility: hidden;
+  }
+
+  .gentic-chart-empty {
+    height: 100%;
+    border: solid color-mix(in srgb, var(--foreground) 12%, transparent);
+    border-radius: 50%;
+  }
+
   .ct-label {
     display: flex;
     width: 100%;

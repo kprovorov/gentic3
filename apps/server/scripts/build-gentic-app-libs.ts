@@ -2,6 +2,7 @@
 // Builds what Gentic Apps import, and copies Gentic's font for them, so they load offline.
 import * as NodeModule from "node:module";
 
+import { GENTIC_APP_FONTS } from "@gentic/shared/genticAppSandbox";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Console from "effect/Console";
@@ -12,14 +13,26 @@ import * as Schema from "effect/Schema";
 import { Command, Flag } from "effect/cli";
 import { build } from "vite-plus";
 
-class GenticAppLibsError extends Schema.TaggedError<GenticAppLibsError>()("GenticAppLibsError", {
-  message: Schema.String,
-  cause: Schema.optionalKey(Schema.Defect()),
-}) {}
+class GenticAppLibBuildError extends Schema.TaggedError<GenticAppLibBuildError>()(
+  "GenticAppLibBuildError",
+  { library: Schema.String, cause: Schema.Defect() },
+) {
+  override get message() {
+    return `Could not build ${this.library} for Gentic Apps.`;
+  }
+}
+
+class StaleGenticAppLibsError extends Schema.TaggedError<StaleGenticAppLibsError>()(
+  "StaleGenticAppLibsError",
+  { files: Schema.Array(Schema.String) },
+) {
+  override get message() {
+    return `Gentic App libraries are stale (${this.files.join(", ")}). Run vp run gentic-app-libs:generate.`;
+  }
+}
 
 // The web client's React and font, so apps get the versions Gentic ships.
 const require = NodeModule.createRequire(new URL("../../web/package.json", import.meta.url));
-const FONTS = ["latin", "latin-ext", "cyrillic"];
 // The kit is ES modules, so its imports of these stay as they are for the import map.
 const SHARED = new Set(["react", "react/jsx-runtime"]);
 
@@ -92,14 +105,14 @@ const buildLibraries = Effect.fn("buildGenticAppLibs")(function* (check: boolean
             rolldownOptions: { output: { minify: true, comments: { legal: true } } },
           },
         }),
-      catch: (cause) =>
-        new GenticAppLibsError({ message: `Could not build ${name} for Gentic Apps.`, cause }),
+      catch: (cause) => new GenticAppLibBuildError({ library: name, cause }),
     }).pipe(Effect.as({ from: path.join(work, `${name}.raw.js`), file: `${name}.raw.js` })),
   );
-  for (const subset of FONTS) {
+  for (const font of Object.keys(GENTIC_APP_FONTS)) {
+    const name = path.basename(font, ".woff2");
     outputs.push({
-      from: require.resolve(`@fontsource-variable/inter/files/inter-${subset}-wght-normal.woff2`),
-      file: `inter-${subset}.raw.woff2`,
+      from: require.resolve(`@fontsource-variable/inter/files/${name}-wght-normal.woff2`),
+      file: `${name}.raw.woff2`,
     });
   }
 
@@ -113,9 +126,7 @@ const buildLibraries = Effect.fn("buildGenticAppLibs")(function* (check: boolean
     if (!check) yield* fs.writeFile(target, built);
   }
   if (check && stale.length > 0) {
-    return yield* new GenticAppLibsError({
-      message: `Gentic App libraries are stale (${stale.join(", ")}). Run vp run gentic-app-libs:generate.`,
-    });
+    return yield* new StaleGenticAppLibsError({ files: stale });
   }
   yield* Console.log(stale.length === 0 ? "Up to date." : `Wrote ${stale.join(", ")}.`);
 }, Effect.scoped);

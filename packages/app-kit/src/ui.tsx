@@ -1,14 +1,9 @@
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { type ComponentProps, type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 import { addStyles, cx } from "./internal.ts";
 import css from "./ui.css?inline";
+
+export { useLocale } from "./internal.ts";
 
 // The UI kit Gentic Apps import as `gentic/ui`. Agents write against it from memory, so components
 // take the props their HTML element takes. Its CSS sits in the `gentic` layer: any style an app
@@ -18,19 +13,6 @@ addStyles(css);
 /** Steps of a quarter rem. */
 type Gap = number;
 const gapStyle = (gap: Gap) => ({ gap: `${gap / 4}rem` });
-
-const subscribeToLocale = (onChange: () => void) => {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["lang"] });
-  return () => observer.disconnect();
-};
-
-/** The user's Gentic language, such as `pt-BR`. Pass it to `Intl` to format dates and numbers. */
-export const useLocale = (): string =>
-  useSyncExternalStore(
-    subscribeToLocale,
-    () => document.documentElement.lang || navigator.language,
-  );
 
 /** The app's outer frame: a centered column with a title and actions beside it. */
 export function Page({
@@ -47,7 +29,7 @@ export function Page({
     <main className={cx("gentic-page", className)} {...props}>
       {title === undefined && actions === undefined ? null : (
         <header className="gentic-page-header">
-          <h1 className="gentic-heading">{title}</h1>
+          {title === undefined ? null : <h1 className="gentic-heading">{title}</h1>}
           {actions === undefined ? null : <div className="gentic-row">{actions}</div>}
         </header>
       )}
@@ -175,8 +157,9 @@ interface FieldProps {
 function useField({ label, hint, error }: FieldProps, givenId: string | undefined) {
   const generated = useId();
   const id = givenId ?? generated;
-  const note = error ?? hint;
-  const noteId = note === undefined || note === null || note === false ? undefined : `${id}-note`;
+  // `error={touched && "Required"}` is false or empty until there is one.
+  const note = error || hint;
+  const noteId = note ? `${id}-note` : undefined;
   return {
     control: {
       id,
@@ -308,12 +291,13 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Closing on cleanup, before the element is gone, also returns focus when the app unmounts it.
   // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- the browser opens a modal dialog only through a method call
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    if (dialog === null || dialog.open === open) return;
-    if (open) dialog.showModal();
-    else dialog.close();
+    if (!open || dialog === null) return;
+    dialog.showModal();
+    return () => dialog.close();
   }, [open]);
   return (
     <dialog
@@ -321,6 +305,8 @@ export function Dialog({
       aria-labelledby={titleId}
       className={cx("gentic-dialog", className)}
       onCancel={(event) => {
+        // A file input inside it also sends `cancel`, when its picker is dismissed.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

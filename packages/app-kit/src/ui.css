@@ -186,7 +186,6 @@
     }
   }
 
-  /* A field stacked in a column keeps its own height. */
   /* A column stretches its children; a button keeps its own width. */
   .gentic-page > .gentic-button,
   .gentic-stack > .gentic-button,
@@ -195,6 +194,7 @@
     align-self: flex-start;
   }
 
+  /* A field stacked in a column keeps its own height. */
   .gentic-stack > .gentic-field,
   .gentic-card > .gentic-field,
   .gentic-page > .gentic-field,
@@ -298,24 +298,32 @@
     width: min(28rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
-    overflow: auto;
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: calc(var(--radius) + 8px);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
 
+    &[open] {
+      display: flex;
+    }
+
     &::backdrop {
       background: rgb(0 0 0 / 40%);
     }
   }
 
+  /* The body scrolls, not the dialog: a press on the dialog itself is one on the backdrop. */
   .gentic-dialog-body {
     position: relative;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 1rem;
+    min-width: 0;
     padding: 1.25rem;
+    overflow: auto;
     overflow-wrap: anywhere;
 
     > .gentic-heading {
@@ -441,6 +449,7 @@
   /* Fingers need 44px, and iOS zooms into a field whose text is under 16px. */
   @media (pointer: coarse) {
     .gentic-button,
+    .gentic-button[data-size="sm"],
     .gentic-control {
       min-height: 2.75rem;
     }

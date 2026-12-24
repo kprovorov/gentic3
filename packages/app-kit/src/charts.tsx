@@ -1,4 +1,4 @@
-import { barChart, getBounds, lineChart, pieChart } from "chartist";
+import { barChart, FixedScaleAxis, getBounds, lineChart, pieChart } from "chartist";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -11,22 +11,29 @@ import {
 } from "react";
 
 import css from "./charts.css?inline";
-import { addStyles } from "./internal.ts";
+import { addStyles, useLocale } from "./internal.ts";
 
 // Charts Gentic Apps import as `gentic/charts`. Chartist draws SVG whose colors are the theme's CSS
 // variables, so a theme change needs no redraw. What it leaves out is here: fitting labels to a
 // narrow app, reading values by pointer, keyboard and screen reader, and the legend.
-const SERIES_CLASSES = 12;
 const THEME_COLORS = 6;
-const seriesVariable = (index: number) => `--gentic-series-${index % SERIES_CLASSES}`;
+const SERIES_CLASSES = 36;
+const seriesVariable = (index: number) => `--gentic-series-${index}`;
 const seriesClass = (index: number) => `gentic-series-${index % SERIES_CLASSES}`;
+/** Past the theme's colors, the same ones again in a second shade, so neighbors stay apart. */
+const themeColor = (index: number) => {
+  const color = `var(--chart-${(index % THEME_COLORS) + 1})`;
+  return Math.floor(index / THEME_COLORS) % 2 === 0
+    ? color
+    : `color-mix(in oklab, ${color} 55%, var(--foreground))`;
+};
 
 addStyles(
   css +
     Array.from(
       { length: SERIES_CLASSES },
       (_, index) =>
-        `@layer gentic{.${seriesClass(index)}{--gentic-series:var(${seriesVariable(index)},var(--chart-${(index % THEME_COLORS) + 1}))}}`,
+        `@layer gentic{.${seriesClass(index)}{--gentic-series:var(${seriesVariable(index)},${themeColor(index)})}}`,
     ).join(""),
 );
 
@@ -55,35 +62,83 @@ export interface ChartProps {
   readonly height?: number;
 }
 
-const formatPlain = (value: number) =>
-  value.toLocaleString(document.documentElement.lang || undefined);
+type Format = (value: number) => string;
+
+const useFormat = (format: Format | undefined): Format => {
+  const locale = useLocale();
+  return format ?? ((value) => value.toLocaleString(locale));
+};
+
+/** Apps are not type-checked, so a value can be anything. */
+const readValue = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+const writeValue = (value: number | null | undefined, format: Format) =>
+  value === null || value === undefined ? "–" : format(value);
 
 const colorOverrides = (colors: ReadonlyArray<string | undefined>) =>
   Object.fromEntries(
-    colors.flatMap((color, index) =>
-      color === undefined ? [] : [[seriesVariable(index), color] as const],
-    ),
+    colors
+      .slice(0, SERIES_CLASSES)
+      .flatMap((color, index) =>
+        color === undefined ? [] : [[seriesVariable(index), color] as const],
+      ),
   ) as CSSProperties;
 
-function useSize() {
+/** The width to draw in, and the size and font of its text, all of which can change live. */
+function useFrame() {
   const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, rem: 16 });
-  // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- follows the element's size, which only the browser knows
+  const remRef = useRef<HTMLSpanElement>(null);
+  const [frame, setFrame] = useState({ width: 0, rem: 16, font: "sans-serif" });
+  // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- follows sizes only the browser knows
   useLayoutEffect(() => {
     const element = ref.current;
-    if (element === null) return;
+    const rem = remRef.current;
+    if (element === null || rem === null) return;
     const measure = () =>
-      setSize({
+      setFrame({
         width: element.clientWidth,
-        rem: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+        rem: rem.getBoundingClientRect().width,
+        font: getComputedStyle(element).fontFamily,
       });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    observer.observe(rem);
     return () => observer.disconnect();
   }, []);
-  return [ref, size] as const;
+  return [ref, remRef, frame] as const;
 }
+
+const canvas = document.createElement("canvas").getContext("2d");
+/** Room for the wider digits the labels use, and for a font that is still loading. */
+const TEXT_SLACK = 1.08;
+const textWidth = (text: string, font: string) => {
+  if (canvas === null) return 0;
+  canvas.font = font;
+  return canvas.measureText(text).width * TEXT_SLACK;
+};
+const widest = (texts: ReadonlyArray<string>, font: string) =>
+  Math.max(0, ...texts.map((text) => textWidth(text, font)));
+
+/** The start of `text` that fits in `width`. Its full form is in the tooltip and the table. */
+const shorten = (text: string, width: number, font: string) => {
+  if (textWidth(text, font) <= width) return text;
+  const characters = Array.from(text);
+  while (characters.length > 1 && textWidth(`${characters.join("")}…`, font) > width) {
+    characters.pop();
+  }
+  return `${characters.join("").trimEnd()}…`;
+};
+
+/** Round values from below `low` to above `high`. Counted from zero, so zero is always one. */
+const ticksBetween = (low: number, high: number, height: number) => {
+  const { step } = getBounds(height, { low, high }, TICK_SPACE);
+  const first = Math.floor(low / step);
+  const last = Math.ceil(high / step);
+  return Array.from({ length: last - first + 1 }, (_, index) =>
+    Number(((first + index) * step).toPrecision(12)),
+  );
+};
 
 /** Draws once. Its `key` holds everything the picture depends on, so a change draws a new one. */
 function Marks({ draw }: { readonly draw: (element: HTMLElement) => { destroy: () => void } }) {
@@ -106,8 +161,8 @@ const LABEL_HEIGHT = 24;
 const TICK_SPACE = 36;
 /** Chartist leaves this between a value label and the plot. */
 const VALUE_LABEL_GAP = 10;
-/** Of the 0.75rem labels, in rem. A little wide, so labels never collide. */
-const CHARACTER_WIDTH = 0.47;
+/** Between two names along the bottom. */
+const NAME_GAP = 8;
 
 function AxisChart({
   kind,
@@ -115,10 +170,11 @@ function AxisChart({
   data,
   x,
   y,
-  format = formatPlain,
+  format: givenFormat,
   height = 220,
 }: ChartProps & { readonly kind: "line" | "bar" }) {
-  const [frame, { width, rem }] = useSize();
+  const format = useFormat(givenFormat);
+  const [frame, remProbe, { width, rem, font: family }] = useFrame();
   const [active, setActive] = useState<number>();
   const series = (typeof y === "string" ? [y] : y).map((entry) =>
     typeof entry === "string"
@@ -126,31 +182,27 @@ function AxisChart({
       : { key: entry.key, label: entry.label ?? entry.key, color: entry.color },
   );
   const names = data.map((row) => String(row[x] ?? ""));
-  const values = series.map(({ key }) =>
-    data.map((row) => {
-      const value = row[key];
-      return typeof value === "number" && Number.isFinite(value) ? value : null;
-    }),
-  );
+  const values = series.map(({ key }) => data.map((row) => readValue(row[key])));
   const count = data.length;
   const present = values.flat().filter((value) => value !== null);
-  const textWidth = (texts: ReadonlyArray<string>) =>
-    Math.max(1, ...texts.map((text) => text.length)) * CHARACTER_WIDTH * rem;
   const low = Math.min(0, ...present);
-  const high = Math.max(low === 0 && present.every((value) => value === 0) ? 1 : 0, ...present);
-  const ticks = getBounds(height - TOP - LABEL_HEIGHT, { low, high }, TICK_SPACE).values.map(
-    format,
-  );
+  const high = Math.max(0, ...present);
+  const ticks = ticksBetween(low, low === high ? 1 : high, height - TOP - LABEL_HEIGHT);
+  const tickLabels = ticks.map(format);
 
   // A line runs edge to edge, with its points on the edges; a bar stands in the middle of its step.
   const line = kind === "line";
-  const longestName = textWidth(names) + 8;
-  const left = textWidth(ticks) + VALUE_LABEL_GAP;
-  const right = line ? Math.max(RIGHT, longestName / 2) : RIGHT;
+  const font = `${rem * 0.75}px ${family}`;
+  const nameWidth = Math.min(widest(names, font), rem * 6, width / 3);
+  const valueWidth = widest(tickLabels, font) + VALUE_LABEL_GAP;
+  // How far the first and last names reach past the plot.
+  const overhang = (nameWidth - (line ? 0 : (width - valueWidth - RIGHT) / Math.max(1, count))) / 2;
+  const left = Math.max(valueWidth, overhang);
+  const right = Math.max(RIGHT, overhang);
   const plotWidth = Math.max(0, width - left - right);
   const step = plotWidth / Math.max(1, line ? count - 1 : count);
-  const barWidth = Math.max(1, Math.min(32, (step * 0.7) / series.length));
-  const everyNth = step === 0 ? 1 : Math.max(1, Math.ceil(longestName / step));
+  const barWidth = Math.max(1, Math.min(32, (step * 0.7) / Math.max(1, series.length)));
+  const everyNth = step === 0 ? 1 : Math.max(1, Math.ceil((nameWidth + NAME_GAP) / step));
 
   const draw = (element: HTMLElement) => {
     const chart = line ? lineChart : barChart;
@@ -167,14 +219,15 @@ function AxisChart({
         axisX: {
           offset: LABEL_HEIGHT,
           showGrid: false,
-          labelTransform: (name, index) => (index % everyNth === 0 ? name : null),
+          labelTransform: (name, index) =>
+            index % everyNth === 0 ? shorten(String(name), nameWidth, font) : null,
         },
         axisY: {
           offset: left,
+          type: FixedScaleAxis,
+          ticks,
           labelTransform: (value) => format(Number(value)),
-          scaleMinSpace: TICK_SPACE,
         },
-        referenceValue: 0,
         ...(line ? { lineSmooth: false, fullWidth: true } : { seriesBarDistance: barWidth + 2 }),
       },
     );
@@ -183,10 +236,7 @@ function AxisChart({
   const shown = active !== undefined && active < count ? active : undefined;
   const reading = (index: number) =>
     `${names[index]}: ${series
-      .map((entry, at) => {
-        const value = values[at]?.[index];
-        return `${entry.label} ${typeof value === "number" ? format(value) : "–"}`;
-      })
+      .map((entry, at) => `${entry.label} ${writeValue(values[at]?.[index], format)}`)
       .join(", ")}`;
   const onPointer = (event: PointerEvent<HTMLDivElement>) => {
     const from = event.clientX - event.currentTarget.getBoundingClientRect().left - left;
@@ -243,8 +293,12 @@ function AxisChart({
               onPointerLeave: () => setActive(undefined),
             })}
       >
+        <span ref={remProbe} className="gentic-chart-rem" />
         {width === 0 ? null : (
-          <Marks key={JSON.stringify([kind, names, values, width, height, ticks])} draw={draw} />
+          <Marks
+            key={JSON.stringify([names, values, tickLabels, width, height, font])}
+            draw={draw}
+          />
         )}
         {shown === undefined ? null : (
           <>
@@ -258,14 +312,11 @@ function AxisChart({
               style={cursor > width / 2 ? { right: width - cursor + 8 } : { left: cursor + 8 }}
             >
               <strong>{names[shown]}</strong>
-              {series.map((entry, index) => {
-                const value = values[index]?.[shown];
-                return (
-                  <LegendRow key={entry.key} index={index} label={entry.label}>
-                    {typeof value === "number" ? format(value) : "–"}
-                  </LegendRow>
-                );
-              })}
+              {series.map((entry, index) => (
+                <LegendRow key={entry.key} index={index} label={entry.label}>
+                  {writeValue(values[index]?.[shown], format)}
+                </LegendRow>
+              ))}
             </div>
           </>
         )}
@@ -299,10 +350,9 @@ function AxisChart({
               // oxlint-disable-next-line react/no-array-index-key -- names may repeat; rows hold no state
               <tr key={row}>
                 <th scope="row">{name}</th>
-                {series.map((entry, index) => {
-                  const value = values[index]?.[row];
-                  return <td key={entry.key}>{typeof value === "number" ? format(value) : ""}</td>;
-                })}
+                {series.map((entry, index) => (
+                  <td key={entry.key}>{writeValue(values[index]?.[row], format)}</td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -338,11 +388,13 @@ export function BarChart(props: ChartProps) {
   return <AxisChart kind="bar" {...props} />;
 }
 
+const DONUT_WIDTH = 24;
+
 /** Parts of a whole. The legend beside it lists each part's value. */
 export function DonutChart({
   label,
   data,
-  format = formatPlain,
+  format: givenFormat,
   size = 160,
 }: {
   /** Names the chart for a screen reader. */
@@ -356,7 +408,8 @@ export function DonutChart({
   /** In pixels. */
   readonly size?: number;
 }) {
-  const values = data.map(({ value }) => (Number.isFinite(value) ? Math.max(0, value) : 0));
+  const format = useFormat(givenFormat);
+  const values = data.map(({ value }) => readValue(value));
   return (
     <figure
       className="gentic-chart"
@@ -365,26 +418,33 @@ export function DonutChart({
       aria-label={label}
     >
       <div className="gentic-chart-plot" style={{ width: size, height: size }}>
-        <Marks
-          key={JSON.stringify([values, size])}
-          draw={(element) =>
-            pieChart(
-              element,
-              {
-                series: values.map((value, index) => ({ value, className: seriesClass(index) })),
-              },
-              {
-                donut: true,
-                donutWidth: 24,
-                showLabel: false,
-                ignoreEmptyValues: true,
-                chartPadding: 0,
-                width: size,
-                height: size,
-              },
-            )
-          }
-        />
+        {values.some((value) => value !== null && value > 0) ? (
+          <Marks
+            key={JSON.stringify([values, size])}
+            draw={(element) =>
+              pieChart(
+                element,
+                {
+                  series: values.map((value, index) => ({
+                    value: Math.max(0, value ?? 0),
+                    className: seriesClass(index),
+                  })),
+                },
+                {
+                  donut: true,
+                  donutWidth: DONUT_WIDTH,
+                  showLabel: false,
+                  ignoreEmptyValues: true,
+                  chartPadding: 0,
+                  width: size,
+                  height: size,
+                },
+              )
+            }
+          />
+        ) : (
+          <div className="gentic-chart-empty" style={{ borderWidth: DONUT_WIDTH }} />
+        )}
       </div>
       <ul className="gentic-chart-legend">
         {data.map((entry, index) => (
@@ -392,7 +452,7 @@ export function DonutChart({
           <li key={index} className={seriesClass(index)}>
             <Swatch />
             <span>{entry.label}</span>
-            <span className="gentic-chart-value">{format(entry.value)}</span>
+            <span className="gentic-chart-value">{writeValue(values[index], format)}</span>
           </li>
         ))}
       </ul>
