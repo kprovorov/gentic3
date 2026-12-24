@@ -1180,6 +1180,12 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         { action: "accept", content: {} },
       ]);
 
+      // This one asks the user itself, so Codex's own prompt would be a second one.
+      toolName = "gentic_app_publish";
+      yield* second.thread.turn("Publish an app.");
+      assert.isEmpty(second.harness.requests());
+      assert.deepEqual(responses.at(-1), { action: "accept", content: {} });
+
       toolName = "gentic_thread_wait";
       const otherTool = yield* second.thread.startTurn("Wait for a thread.");
       const waitRequest = yield* otherTool.awaitRequest();

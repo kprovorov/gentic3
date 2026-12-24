@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  GenticAppApproval,
   ModelSelection,
   ScopedThreadRef,
   ThreadId,
@@ -25,7 +26,7 @@ import * as DateTime from "effect/DateTime";
 import type { AtomCommandResult } from "./runtime.ts";
 import type { ThreadStructure, ThreadStructureVisibleTurnItem } from "./models.ts";
 import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
+import type { M, Msg } from "gt-i18n";
 
 export type ApprovalResponder = (
   requestId: RuntimeRequestId,
@@ -67,6 +68,8 @@ export interface ThreadPendingApproval {
   readonly appName?: string;
   /** Set when Gentic itself asks to run a repository's push hooks; `detail` is the same in one sentence. */
   readonly pushHooks?: ProviderApprovalPushHooks;
+  /** Set when Gentic asks before an agent changes a Gentic App; `detail` is the same in one sentence. */
+  readonly genticApp?: GenticAppApproval;
   readonly options?: ReadonlyArray<ProviderApprovalOption>;
   readonly responseCapability: "live" | "not_resumable";
   readonly supportsFeedback?: boolean;
@@ -290,7 +293,7 @@ export function approvalTextParts(
 }
 
 export const PUSH_HOOKS_APPROVAL_LABEL = msg("Push hooks approval");
-export const PROJECT_APPROVAL_LABEL = msg("Always allow in this project");
+const PROJECT_APPROVAL_LABEL = msg("Always allow in this project");
 export const PUSH_HOOKS_APPROVAL_QUESTION = msg("Run this repository's push hooks?");
 
 export interface ApprovalDetailRow {
@@ -315,6 +318,48 @@ export function pushHooksApprovalRows(
       code: command,
     })),
   ];
+}
+
+export const GENTIC_APP_APPROVAL_LABEL = msg("Gentic App approval");
+
+/** The question in the user's language, or the server's own words for an action this client is too old to know. */
+export function genticAppApprovalQuestion(
+  approval: GenticAppApproval,
+  fallback: string | undefined,
+  resolve: M = mSource,
+): string | undefined {
+  if (approval.action !== "publish") return fallback;
+  const { name, renamedTo } = approval;
+  if (approval.isNew === true) return resolve(msg`Publish a new Gentic App, "${{ name }}"?`);
+  return renamedTo === undefined
+    ? resolve(msg`Publish a new version of the Gentic App "${{ name }}"?`)
+    : resolve(
+        msg`Publish a new version of the Gentic App "${{ name }}" and rename it "${{ renamedTo }}"?`,
+      );
+}
+
+const GENTIC_APP_OPTION_LABELS: Partial<Record<ProviderApprovalDecision, string | Msg>> = {
+  accept: msg("Allow once"),
+  acceptAlways: msg("Always allow for this app"),
+  decline: msg({ context: "verb, response to an approval request" })`Decline`,
+};
+
+/** Whether choosing the option lasts beyond this request, which takes permission to change settings. */
+export const isLastingApproval = (
+  option: ProviderApprovalOption,
+  genticApp: GenticAppApproval | undefined,
+): boolean =>
+  option.scope === "project" || (genticApp !== undefined && option.decision === "acceptAlways");
+
+/** Provider options carry server-authored labels; the ones Gentic writes itself are translated. */
+export function approvalOptionLabel(
+  option: ProviderApprovalOption,
+  genticApp: GenticAppApproval | undefined,
+  resolve: M = mSource,
+): string {
+  if (option.scope === "project") return resolve(PROJECT_APPROVAL_LABEL);
+  const label = genticApp === undefined ? undefined : GENTIC_APP_OPTION_LABELS[option.decision];
+  return label === undefined ? option.label : resolve(label);
 }
 
 export const FULL_ACCESS_OVERRIDE_QUESTION = msg("Why am I being asked this?");
@@ -590,6 +635,7 @@ export function derivePendingThreadRequests(
         : {}),
       ...(item?.type === "approval_request" && item.appName ? { appName: item.appName } : {}),
       ...(item?.type === "approval_request" && item.pushHooks ? { pushHooks: item.pushHooks } : {}),
+      ...(item?.type === "approval_request" && item.genticApp ? { genticApp: item.genticApp } : {}),
       ...(item?.type === "approval_request" && item.options !== undefined
         ? { options: item.options }
         : {}),

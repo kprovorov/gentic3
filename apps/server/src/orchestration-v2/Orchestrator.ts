@@ -871,6 +871,8 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "link_request.record":
     case "feedback_request.record":
     case "handoff_request.record":
+    case "gentic_app.approval.request":
+    case "gentic_app.approval.cancel":
       return command.threadId;
     case "thread.fork":
     case "thread.merge_back":
@@ -13630,6 +13632,153 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  /**
+   * The same node, request and item a provider adapter raises, so every client's approval card,
+   * notifications and the turn-end cleanup work on it unchanged.
+   */
+  const dispatchGenticAppApprovalRequest = Effect.fn(
+    "Orchestrator.dispatchGenticAppApprovalRequest",
+  )(function* (
+    command: Extract<
+      OrchestrationV2InternalCommand,
+      { readonly type: "gentic_app.approval.request" }
+    >,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) {
+    const records = yield* projectionStore
+      .getRunProviderRecords(command.threadId, command.runId, command.nodeId)
+      .pipe(mapDispatchError(command));
+    const run = records.runs.find((candidate) => candidate.id === command.runId);
+    const providerSessionId = records.providerThreads.find(
+      (candidate) => candidate.id === run?.providerThreadId,
+    )?.providerSessionId;
+    if (
+      run === undefined ||
+      !isActiveRun(run) ||
+      run.rootNodeId !== command.nodeId ||
+      providerSessionId == null
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: `Run ${command.runId} is no longer the turn that asked.`,
+      });
+    }
+    const now = yield* DateTime.now;
+    const { requestId, threadId, runId } = command;
+    const nodeId = idAllocator.derive.approvalNode({ requestId });
+    const providerTurnId = providerTurnForRun(records, run)?.id ?? null;
+    const emitEvent = emit(events, command);
+    const event = {
+      threadId,
+      runId,
+      nodeId,
+      providerInstanceId: run.providerInstanceId,
+      occurredAt: now,
+    };
+    yield* emitEvent({
+      type: "node.updated",
+      ...event,
+      payload: {
+        id: nodeId,
+        threadId,
+        runId,
+        parentNodeId: command.nodeId,
+        rootNodeId: command.nodeId,
+        kind: "approval_request",
+        status: "waiting",
+        countsForRun: false,
+        providerThreadId: run.providerThreadId,
+        providerTurnId,
+        nativeItemRef: null,
+        runtimeRequestId: requestId,
+        checkpointScopeId: null,
+        startedAt: now,
+        completedAt: null,
+      },
+    });
+    yield* emitEvent({
+      type: "runtime-request.updated",
+      ...event,
+      payload: {
+        id: requestId,
+        nodeId,
+        providerTurnId,
+        nativeRequestRef: null,
+        kind: "mcp-elicitation",
+        status: "pending",
+        responseCapability: { type: "live", providerSessionId, askedByGentic: true },
+        createdAt: now,
+        resolvedAt: null,
+      },
+    });
+    yield* emitEvent({
+      type: "turn-item.updated",
+      ...event,
+      payload: {
+        id: idAllocator.derive.approvalTurnItem({ requestId }),
+        threadId,
+        runId,
+        nodeId,
+        providerThreadId: run.providerThreadId,
+        providerTurnId,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: yield* nextTurnItemOrdinal(records),
+        status: "waiting",
+        title: null,
+        startedAt: now,
+        completedAt: null,
+        updatedAt: now,
+        type: "approval_request",
+        requestId,
+        requestKind: "mcp-elicitation",
+        prompt: command.prompt,
+        appName: "Gentic Apps",
+        genticApp: command.genticApp,
+        options: command.options,
+      },
+    });
+  });
+
+  const dispatchGenticAppApprovalCancel = Effect.fn("Orchestrator.dispatchGenticAppApprovalCancel")(
+    function* (
+      command: Extract<
+        OrchestrationV2InternalCommand,
+        { readonly type: "gentic_app.approval.cancel" }
+      >,
+      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    ) {
+      const { request, node, item } = yield* projectionStore
+        .getRuntimeResponseContext(command.threadId, command.requestId)
+        .pipe(mapDispatchError(command));
+      if (request?.status !== "pending" || node === undefined || item === undefined) return;
+      const now = yield* DateTime.now;
+      const emitEvent = emit(events, command);
+      const event = {
+        threadId: command.threadId,
+        ...(node.runId === null ? {} : { runId: node.runId }),
+        nodeId: node.id,
+        occurredAt: now,
+      };
+      yield* emitEvent({
+        type: "runtime-request.updated",
+        ...event,
+        payload: { ...request, status: "cancelled", resolvedAt: now },
+      });
+      yield* emitEvent({
+        type: "node.updated",
+        ...event,
+        payload: { ...node, status: "cancelled", completedAt: now },
+      });
+      yield* emitEvent({
+        type: "turn-item.updated",
+        ...event,
+        payload: { ...item, status: "cancelled", completedAt: now, updatedAt: now },
+      });
+    },
+  );
+
   const dispatchRuntimeRequestRespond = Effect.fn("Orchestrator.dispatchRuntimeRequestRespond")(
     function* (
       command: Extract<OrchestrationV2Command, { readonly type: "runtime-request.respond" }>,
@@ -13724,15 +13873,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (
         command.decision === "acceptAlways" &&
         approvalTurnItem?.type === "approval_request" &&
-        approvalTurnItem.options?.some(
-          (option) => option.decision === "acceptAlways" && option.scope === "project",
-        ) &&
+        (approvalTurnItem.genticApp !== undefined ||
+          approvalTurnItem.options?.some(
+            (option) => option.decision === "acceptAlways" && option.scope === "project",
+          )) &&
         !(yield* CanRememberProjectApproval)
       ) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: "Changing project tool approvals requires permission to change settings.",
+          cause: "Approving this for good requires permission to change settings.",
         });
       }
       // Adapters forward answer keys verbatim, so a key that names no question is lost silently.
@@ -14070,6 +14220,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* recordSubagentFollowup(answer, events).pipe(mapDispatchError(answer));
       }
       if (providerSessionId === null) return;
+      // The tool call that asked reads the resolved request itself.
+      if (
+        runtimeRequest.responseCapability.type === "live" &&
+        runtimeRequest.responseCapability.askedByGentic === true
+      ) {
+        return;
+      }
       if (runtimeRequest.kind === "user_input" && resolvedNodeStatus === "completed") {
         const thread = yield* projectionStore
           .getThread(command.threadId)
@@ -19444,6 +19601,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         break;
       case "link_request.record":
         yield* dispatchLinkRequestRecord(command, events, effects);
+        break;
+      case "gentic_app.approval.request":
+        yield* dispatchGenticAppApprovalRequest(command, events);
+        break;
+      case "gentic_app.approval.cancel":
+        yield* dispatchGenticAppApprovalCancel(command, events);
         break;
       default:
         return yield* dispatchUnsupported(command);

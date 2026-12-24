@@ -2123,6 +2123,12 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
+    setGenticAppAlwaysAllowed: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:gentic-apps:set-always-allowed",
+      tag: WS_METHODS.genticAppsSetAlwaysAllowed,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
     deleteScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:delete",
       tag: WS_METHODS.scheduledTasksDelete,

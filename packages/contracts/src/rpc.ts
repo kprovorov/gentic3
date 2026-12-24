@@ -506,11 +506,13 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  GenticApp,
   GenticAppError,
   GenticAppListInput,
   GenticAppListResult,
   GenticAppOpenInput,
   GenticAppOpenResult,
+  GenticAppSetAlwaysAllowedInput,
 } from "./genticApp.ts";
 import {
   SecretRequestAnswerInput,
@@ -733,6 +735,7 @@ export const WS_METHODS = {
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
   genticAppsSubscribe: "genticApps.subscribe",
   genticAppsOpen: "genticApps.open",
+  genticAppsSetAlwaysAllowed: "genticApps.setAlwaysAllowed",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2758,6 +2761,12 @@ const WsGenticAppsOpenRpc = Rpc.make(WS_METHODS.genticAppsOpen, {
   error: Schema.Union([GenticAppError, EnvironmentAuthorizationError]),
 });
 
+const WsGenticAppsSetAlwaysAllowedRpc = Rpc.make(WS_METHODS.genticAppsSetAlwaysAllowed, {
+  payload: GenticAppSetAlwaysAllowedInput,
+  success: GenticApp,
+  error: Schema.Union([GenticAppError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2925,6 +2934,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsApplyEditsRpc,
   WsGenticAppsSubscribeRpc,
   WsGenticAppsOpenRpc,
+  WsGenticAppsSetAlwaysAllowedRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

@@ -1,6 +1,8 @@
 import {
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
+  GENTIC_APP_APPROVAL_LABEL,
+  genticAppApprovalQuestion,
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@gentic/client-runtime/state/thread-requests";
@@ -37,8 +39,12 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   const m = useMessages();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // Gentic's own question reads as the app asking: a plain sentence, then what it names.
-  const { pushHooks } = approval;
-  const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
+  const { pushHooks, genticApp } = approval;
+  const label = pushHooks
+    ? PUSH_HOOKS_APPROVAL_LABEL
+    : genticApp
+      ? GENTIC_APP_APPROVAL_LABEL
+      : presentation.label;
   const canRespond = approval.responseCapability === "live";
   return (
     <div
@@ -54,7 +60,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
             <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
               {m(label)}
             </span>
-            {approval.appName ? (
+            {approval.appName && !genticApp ? (
               <span className="min-w-0 truncate text-muted-foreground">{approval.appName}</span>
             ) : null}
           </div>
@@ -85,6 +91,11 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
             </span>
             <PushHooksApprovalDetails pushHooks={pushHooks} />
           </>
+        ) : genticApp ? (
+          <ApprovalText
+            text={genticAppApprovalQuestion(genticApp, approval.detail, m) ?? m(label)}
+            className="font-sans!"
+          />
         ) : (
           <ApprovalText
             text={approval.detail || m(presentation.label)}
@@ -108,6 +119,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
               isResponding={respondingRequestIds.includes(approval.requestId)}
               canRespond={canRespond}
               options={approval.options}
+              genticApp={approval.genticApp}
               onRespondToApproval={onRespondToApproval}
             />
           </div>

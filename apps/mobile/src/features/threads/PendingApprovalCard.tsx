@@ -7,11 +7,13 @@ import {
   type RuntimeRequestId,
 } from "@gentic/contracts";
 import {
+  approvalOptionLabel,
   type ApprovalTextPart,
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
-  PROJECT_APPROVAL_LABEL,
+  genticAppApprovalQuestion,
+  isLastingApproval,
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
 } from "@gentic/client-runtime/state/thread-requests";
@@ -53,9 +55,11 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
   const disabled = !canRespond || props.respondingApprovalId === props.approval.requestId;
   const [explanationOpen, setExplanationOpen] = useState(false);
   // Gentic's own question reads as the app asking: a plain sentence, then what it names.
-  const { pushHooks } = props.approval;
-  const detail =
-    !pushHooks && props.approval.detail ? approvalTextParts(props.approval.detail) : null;
+  const { genticApp, pushHooks } = props.approval;
+  const detailText = genticApp
+    ? genticAppApprovalQuestion(genticApp, props.approval.detail, m)
+    : props.approval.detail;
+  const detail = !pushHooks && detailText ? approvalTextParts(detailText) : null;
   return (
     <View className="gap-2.5 rounded-[20px] border border-border bg-card-alt p-4">
       <Text className="font-gentic-bold text-2xs uppercase tracking-[1.1px] text-foreground-secondary">
@@ -132,11 +136,11 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
       ) : null}
       <View className="gap-2">
         {options
-          .filter((option) => option.scope !== "project" || canRememberApproval)
+          .filter((option) => canRememberApproval || !isLastingApproval(option, genticApp))
           .map((option) => (
             <Button
               key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
+              label={approvalOptionLabel(option, genticApp, m)}
               tone={
                 option.decision === "accept"
                   ? "primary"

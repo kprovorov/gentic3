@@ -8,6 +8,7 @@ import {
 import type { ChildThreadApproval } from "@gentic/client-runtime/state/thread-requests";
 import {
   fullAccessOverrideExplanation,
+  genticAppApprovalQuestion,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@gentic/client-runtime/state/thread-requests";
 import {
@@ -59,7 +60,13 @@ function ChildApproval({
           <PushHooksApprovalDetails pushHooks={approval.pushHooks} />
         </>
       ) : (
-        <ApprovalText text={approval.detail || approval.requestKind} />
+        <ApprovalText
+          text={
+            (approval.genticApp
+              ? genticAppApprovalQuestion(approval.genticApp, approval.detail, messages)
+              : approval.detail) || approval.requestKind
+          }
+        />
       )}
       {approval.appName ? <p className="mt-2 text-muted-foreground">{approval.appName}</p> : null}
       {approval.responseCapability !== "live" ? (
@@ -81,6 +88,7 @@ function ChildApproval({
           canRespond={approval.responseCapability === "live"}
           disabled={!canRespond}
           options={approval.options}
+          genticApp={approval.genticApp}
           onRespondToApproval={async (requestId, decision) => {
             if (!canRespond || responding) return;
             setResponding(true);

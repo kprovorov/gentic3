@@ -4056,6 +4056,10 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "gentic_app.id": input.appId }).pipe(
               Effect.andThen(genticApps.open(input.appId)),
             ),
+          [WS_METHODS.genticAppsSetAlwaysAllowed]: (input) =>
+            Effect.annotateCurrentSpan({ "gentic_app.id": input.appId }).pipe(
+              Effect.andThen(genticApps.setAlwaysAllowed(input)),
+            ),
           [WS_METHODS.scheduledTasksDelete]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.delete(input)),

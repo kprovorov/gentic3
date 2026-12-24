@@ -48,6 +48,8 @@ export const GenticApp = Schema.Struct({
   version: Schema.Int,
   /** The thread that last published it, kept only as a link. */
   threadId: Schema.optional(ThreadId),
+  /** Agents may publish it and change its data without asking, in any mode. Never covers deletion. */
+  alwaysAllowed: Schema.optionalKey(Schema.Boolean),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -71,6 +73,27 @@ export const GenticAppOpenResult = Schema.Struct({
   expiresAt: Schema.Number,
 });
 export type GenticAppOpenResult = typeof GenticAppOpenResult.Type;
+
+export const GenticAppSetAlwaysAllowedInput = Schema.Struct({
+  appId: GenticAppId,
+  alwaysAllowed: Schema.Boolean,
+});
+export type GenticAppSetAlwaysAllowedInput = typeof GenticAppSetAlwaysAllowedInput.Type;
+
+/**
+ * What an agent asks to do to an app, so clients can word the question in the user's language.
+ * They show the approval's own `prompt` for an action they don't know.
+ */
+export const GenticAppApproval = Schema.Struct({
+  /** `publish` today. Open, so an older client still decodes the approval of a newer action. */
+  action: Schema.String,
+  name: Schema.String,
+  /** The app does not exist yet. */
+  isNew: Schema.optionalKey(Schema.Boolean),
+  /** The name the app gets, when the publish renames it. */
+  renamedTo: Schema.optionalKey(Schema.String),
+});
+export type GenticAppApproval = typeof GenticAppApproval.Type;
 
 export class GenticAppError extends Schema.TaggedError<GenticAppError>()("GenticAppError", {
   message: Schema.String,

@@ -52,6 +52,7 @@ import {
 import { AuthMcpClientAccess } from "./auth.ts";
 import { AssetImageDimensions } from "./assets.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
+import { GenticAppApproval } from "./genticApp.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
 import { ThreadTitleRegenerationOutcome } from "./threadTitle.ts";
@@ -1625,6 +1626,8 @@ export const OrchestrationV2RuntimeRequest = Schema.Struct({
       type: Schema.Literal("live"),
       providerSessionId: ProviderSessionId,
       supportsFeedback: Schema.optional(Schema.Boolean),
+      /** Gentic itself asked and waits for the answer, so the provider never gets it. */
+      askedByGentic: Schema.optionalKey(Schema.Boolean),
     }),
     Schema.Struct({ type: Schema.Literal("message") }),
     Schema.Struct({ type: Schema.Literal("not_resumable"), reason: Schema.String }),
@@ -2356,6 +2359,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       fullAccessOverride: Schema.optional(ProviderApprovalFullAccessOverride),
       appName: Schema.optional(Schema.String),
       pushHooks: Schema.optional(ProviderApprovalPushHooks),
+      /** Set when Gentic asks before an agent changes a Gentic App; `prompt` says the same. */
+      genticApp: Schema.optionalKey(GenticAppApproval),
       options: Schema.optional(Schema.Array(ProviderApprovalOption)),
     }),
     Schema.Struct({
@@ -4430,6 +4435,26 @@ const OrchestrationV2InternalCommand = Schema.Union([
     delivery: Schema.optional(OrchestrationV2SecretRequestDelivery),
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
     secretStatus: OrchestrationV2SecretRequestStatus,
+  }),
+  /** Internal so no client can raise an approval in Gentic's name. */
+  Schema.Struct({
+    type: Schema.Literal("gentic_app.approval.request"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    /** The run's root when the agent asked. */
+    nodeId: NodeId,
+    requestId: RuntimeRequestId,
+    prompt: TrimmedNonEmptyString,
+    genticApp: GenticAppApproval,
+    options: Schema.Array(ProviderApprovalOption),
+  }),
+  /** Closes the approval when nothing waits for its answer any more. Does nothing once answered. */
+  Schema.Struct({
+    type: Schema.Literal("gentic_app.approval.cancel"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    requestId: RuntimeRequestId,
   }),
   /** Internal so no client can mark a report sent without it being stored and sent. */
   Schema.Struct({

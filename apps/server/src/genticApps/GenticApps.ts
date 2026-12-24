@@ -4,6 +4,7 @@ import {
   GenticAppId,
   type GenticAppListResult,
   type GenticAppOpenResult,
+  type GenticAppSetAlwaysAllowedInput,
   type GenticAppSource,
   GenticAppSourcePath,
   type ThreadId,
@@ -37,6 +38,7 @@ import * as PayloadSigner from "../auth/PayloadSigner.ts";
 import * as ServerConfig from "../config.ts";
 import { rawAsset } from "../rawAsset.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import type { GenticAppApprovalResult } from "./GenticAppApprovals.ts";
 import { buildGenticApp, formatBuildProblems, outputPath } from "./GenticAppBuild.ts";
 
 /** With the source size cap, bounds what a looping agent can store; far more than anyone opens. */
@@ -57,6 +59,7 @@ const Manifest = Schema.Struct({
   entry: GenticAppSourcePath,
 });
 const decodeApp = Schema.decodeUnknownEffect(Schema.fromJsonString(GenticApp));
+const isGenticAppError = Schema.is(GenticAppError);
 const encodeApp = Schema.encodeEffect(Schema.fromJsonString(GenticApp));
 const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest));
 const encodeManifest = Schema.encodeEffect(Schema.fromJsonString(Manifest));
@@ -67,11 +70,22 @@ export class GenticApps extends Context.Service<
     readonly list: () => Effect.Effect<GenticAppListResult, GenticAppError>;
     readonly subscribeList: () => Stream.Stream<GenticAppListResult, GenticAppError>;
     /** Creates the app without an `appId`, otherwise publishes its next version. */
-    readonly publish: (input: {
+    readonly publish: <E, R>(input: {
       readonly appId?: GenticAppId | undefined;
       readonly source: GenticAppSource;
       readonly threadId?: ThreadId | undefined;
-    }) => Effect.Effect<GenticApp, GenticAppError>;
+      /**
+       * Runs once the source has built and before anything is saved, with the app as it is stored,
+       * or nothing for a new one. Its failure leaves the app unchanged.
+       */
+      readonly approve: (
+        stored: GenticApp | undefined,
+      ) => Effect.Effect<GenticAppApprovalResult, E, R>;
+    }) => Effect.Effect<GenticApp, GenticAppError | E, R>;
+    /** Whether agents may publish the app and change its data without asking the user. */
+    readonly setAlwaysAllowed: (
+      input: GenticAppSetAlwaysAllowedInput,
+    ) => Effect.Effect<GenticApp, GenticAppError>;
     /** A URL to the app's newest version that loads without a session, for a short while. */
     readonly open: (appId: GenticAppId) => Effect.Effect<GenticAppOpenResult, GenticAppError>;
     /** Answers a request under the route prefix; `path` is what follows it. Never redirects. */
@@ -214,15 +228,54 @@ const make = Effect.gen(function* () {
       Effect.ignore,
     );
 
+  const readKnownApp = (appId: GenticAppId) => {
+    const missing = fail(`No Gentic App has id ${appId}. Call gentic_app_list.`, { appId });
+    return APP_ID_PATTERN.test(appId)
+      ? readApp(appId).pipe(Effect.mapError(() => missing))
+      : Effect.fail(missing);
+  };
+
+  const writeApp = (app: GenticApp) =>
+    encodeApp(app).pipe(
+      Effect.flatMap((json) => writeAtomically(path.join(appDir(app.id), "app.json"), `${json}\n`)),
+    );
+
+  // Uninterruptible so a cancelled call cannot leave a change on disk without telling clients.
+  const commit = <E extends { readonly _tag: string }>(save: Effect.Effect<GenticApp, E>) =>
+    writes
+      .withPermits(1)(save)
+      .pipe(
+        Effect.mapError((error): GenticAppError =>
+          isGenticAppError(error)
+            ? error
+            : fail("Could not save the Gentic App.", { cause: error }),
+        ),
+        Effect.tap(() => PubSub.publish(changes, undefined)),
+        Effect.uninterruptible,
+      );
+
+  const setAlwaysAllowed = Effect.fn("GenticApps.setAlwaysAllowed")(function* ({
+    appId,
+    alwaysAllowed,
+  }: GenticAppSetAlwaysAllowedInput) {
+    yield* requireEnabled;
+    return yield* commit(
+      Effect.gen(function* () {
+        const app = { ...(yield* readKnownApp(appId)), alwaysAllowed };
+        yield* writeApp(app);
+        return app;
+      }),
+    );
+  });
+
   const publish: GenticApps["Service"]["publish"] = Effect.fn("GenticApps.publish")(function* ({
     appId,
     source,
     threadId,
+    approve,
   }) {
     yield* requireEnabled;
-    if (appId !== undefined && !APP_ID_PATTERN.test(appId)) {
-      return yield* fail(`No Gentic App has id ${appId}. Call gentic_app_list.`, { appId });
-    }
+    const stored = appId === undefined ? undefined : yield* readKnownApp(appId);
     const size = source.files.reduce((total, file) => total + file.content.length, 0);
     if (size > MAX_SOURCE_BYTES) {
       return yield* fail("The app's files come to over 1 MB. Make it smaller.", { appId });
@@ -233,18 +286,16 @@ const make = Effect.gen(function* () {
         appId,
       });
     }
+    const approval = yield* approve(stored);
+    // The user may have taken a while to answer.
+    yield* requireEnabled;
     const save = Effect.gen(function* () {
       const now = DateTime.formatIso(yield* DateTime.now);
       let previous: GenticApp | undefined;
       if (appId !== undefined) {
-        previous = yield* readApp(appId).pipe(
-          Effect.mapError(() =>
-            fail(`No Gentic App has id ${appId}. Call gentic_app_list.`, { appId }),
-          ),
-        );
+        previous = yield* readKnownApp(appId);
       } else {
-        const stored = yield* readStoredApps;
-        if (stored.length >= MAX_APPS) {
+        if ((yield* readStoredApps).length >= MAX_APPS) {
           return yield* fail(`There are already ${MAX_APPS} Gentic Apps. Update one instead.`);
         }
       }
@@ -257,26 +308,19 @@ const make = Effect.gen(function* () {
         icon: source.icon,
         version,
         ...(threadLink === undefined ? {} : { threadId: threadLink }),
+        ...(approval === "always" || previous?.alwaysAllowed === true
+          ? { alwaysAllowed: true }
+          : {}),
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       };
       yield* fs.makeDirectory(appDir(id), { recursive: true });
       yield* writeVersion(id, version, source, built.modules);
-      yield* writeAtomically(path.join(appDir(id), "app.json"), `${yield* encodeApp(app)}\n`);
+      yield* writeApp(app);
       yield* pruneVersions(id, version);
       return app;
     });
-    // Uninterruptible so a cancelled call cannot leave a version on disk without telling clients.
-    return yield* writes
-      .withPermits(1)(save)
-      .pipe(
-        Effect.catchIf(
-          (error) => error._tag !== "GenticAppError",
-          (cause) => Effect.fail(fail("Could not save the Gentic App.", { cause })),
-        ),
-        Effect.tap(() => PubSub.publish(changes, undefined)),
-        Effect.uninterruptible,
-      );
+    return yield* commit(save);
   });
 
   // A token names one version of one app and when it stops working; the signature makes it the
@@ -357,7 +401,14 @@ const make = Effect.gen(function* () {
     return script._tag === "Some" ? genticAppScriptResponse(script.value, cache) : notFound;
   });
 
-  return GenticApps.of({ list, subscribeList, publish, open, serve: serveRequest });
+  return GenticApps.of({
+    list,
+    subscribeList,
+    publish,
+    setAlwaysAllowed,
+    open,
+    serve: serveRequest,
+  });
 });
 
 export const layer = Layer.effect(GenticApps, make);

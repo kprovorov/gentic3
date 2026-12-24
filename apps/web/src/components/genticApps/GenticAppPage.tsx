@@ -17,6 +17,7 @@ import { SidebarInset } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { GenticAppApprovalControl } from "./GenticAppApprovalControl";
 import { GenticAppFrame } from "./GenticAppFrame";
 
 /** One Gentic App, full screen. The app runs from its environment's server, wherever that is. */
@@ -126,6 +127,11 @@ export function GenticAppPage(props: {
               </h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
+          {app === undefined || goneForGood ? null : (
+            <div className="ms-auto shrink-0">
+              <GenticAppApprovalControl environmentId={props.environmentId} app={app} />
+            </div>
+          )}
         </WorkspacePageHeader>
         {body}
       </div>
