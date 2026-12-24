@@ -382,6 +382,9 @@ export type RuntimeRequestId = typeof RuntimeRequestId.Type;
 export const ScheduledTaskId = makeEntityId("ScheduledTaskId");
 export const HomeWidgetId = makeEntityId("HomeWidgetId");
 export type HomeWidgetId = typeof HomeWidgetId.Type;
+/** Unique only within its environment: clients pair it with the environment ID. */
+export const GenticAppId = makeEntityId("GenticAppId");
+export type GenticAppId = typeof GenticAppId.Type;
 /** A one-use handle to a secret the user entered for an agent; the agent never sees the value. */
 export const SecretRef = makeEntityId("SecretRef");
 export type SecretRef = typeof SecretRef.Type;

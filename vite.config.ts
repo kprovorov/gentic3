@@ -290,6 +290,8 @@ export const lintIgnorePatterns = [
   "apps/mobile/android/**",
   "apps/mobile/ios/**",
   "apps/mobile/uniwind-types.d.ts",
+  // React builds served to Gentic Apps, written by apps/server/scripts/build-gentic-app-libs.ts.
+  "apps/server/src/genticApps/lib/**",
   // These re-export nitrogen output, which exists only after a native prepare.
   "apps/mobile-nitro/Modules/**/*.nitro.ts",
 ];
@@ -409,6 +411,7 @@ export default defineConfig({
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
+      "apps/server/src/genticApps/lib/**",
       // Vendored and generated C.
       "apps/mobile/modules/gentic-highlights/Vendor/**",
       "apps/mobile/modules/gentic-highlights/cpp/generated/**",

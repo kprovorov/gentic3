@@ -12,6 +12,7 @@ import {
   agentDelegateWorktrees,
   agentWorkingDirectories,
 } from "@gentic/client-runtime/workspace-basename-lookup";
+import { Link } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
@@ -147,6 +148,43 @@ export function HomeWidgetTimelineRow() {
           </T>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** An app an agent published. Guests see what it is; only the owner can open it. */
+export function GenticAppTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "gentic-app" }>;
+}) {
+  const ctx = use(TimelineRowCtx);
+  const { genticApp } = row;
+  return (
+    <div className="mx-1 flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
+      <span aria-hidden className="text-lg leading-none">
+        {genticApp.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{genticApp.name}</p>
+        <p className="text-muted-foreground text-xs">
+          <T>Gentic App</T>
+        </p>
+      </div>
+      {ctx.threadRef === null ? null : (
+        <Button
+          size="sm"
+          variant="outline"
+          render={
+            <Link
+              to="/apps/$environmentId/$appId"
+              params={{ environmentId: ctx.threadRef.environmentId, appId: genticApp.id }}
+            />
+          }
+        >
+          <T>Open</T>
+        </Button>
+      )}
     </div>
   );
 }

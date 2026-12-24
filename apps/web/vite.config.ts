@@ -18,6 +18,7 @@ import { loadRepoEnv } from "../../scripts/lib/public-config";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
+import { genticAppSandboxTestPlugin } from "./vite/genticAppSandboxTest";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
@@ -128,7 +129,7 @@ function pendingResponsePlugin(): Plugin {
 
 const browserTestProject = {
   extends: true,
-  plugins: [pendingResponsePlugin()],
+  plugins: [pendingResponsePlugin(), genticAppSandboxTestPlugin()],
   // Pre-bundle lazy browser and worker dependencies to avoid mid-run reloads.
   optimizeDeps: {
     include: [

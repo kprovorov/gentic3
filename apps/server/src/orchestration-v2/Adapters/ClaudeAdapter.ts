@@ -3203,6 +3203,7 @@ export const CLAUDE_READ_ONLY_GENTIC_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = 
   "mcp__gentic-app__gentic_mcp_servers_read",
   "mcp__gentic-app__gentic_theme_read",
   "mcp__gentic-app__gentic_widget_list",
+  "mcp__gentic-app__gentic_app_list",
   "mcp__gentic-app__html_preview",
   "mcp__gentic-app__html_render",
   "mcp__gentic-app__send_to_user",

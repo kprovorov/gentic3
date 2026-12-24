@@ -659,6 +659,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta workflow durable runs automation steps schedule webhook folder")],
   },
   {
+    id: "gentic-apps-beta",
+    title: msg("Gentic Apps"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [msg("beta apps tool react sandbox agent built screen")],
+  },
+  {
     id: "workflow-skipped-runs",
     title: msg("Skipped runs kept"),
     to: "/settings/labs",

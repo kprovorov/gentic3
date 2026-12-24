@@ -24,6 +24,8 @@ import type { HtmlRenderReference } from "@gentic/shared/htmlRender";
 import { turnItemDetailRevision } from "@gentic/client-runtime/work-log/item-detail";
 import type { McpAppReference } from "@gentic/shared/mcpApp";
 import {
+  genticAppFromToolItem,
+  type GenticAppReference,
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
@@ -135,6 +137,13 @@ export type TimelineEntry = (
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly widgetId: string;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "gentic-app";
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly genticApp: GenticAppReference;
     }
   | {
       readonly id: string;
@@ -730,6 +739,23 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         historyOrdinal: item.ordinal,
         runId: item.runId,
         widgetId: homeWidgetId,
+        ...attemptMetadata,
+      });
+      continue;
+    }
+
+    const genticApp =
+      item.type === "dynamic_tool" && item.status === "completed"
+        ? genticAppFromToolItem(item)
+        : undefined;
+    if (genticApp !== undefined) {
+      entries.push({
+        id: item.id,
+        kind: "gentic-app",
+        createdAt,
+        historyOrdinal: item.ordinal,
+        runId: item.runId,
+        genticApp,
         ...attemptMetadata,
       });
       continue;

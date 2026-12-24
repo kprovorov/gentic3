@@ -19,6 +19,7 @@ import { resolveGenticMcpToolId } from "./genticMcpToolPresentation.ts";
 
 export const SEND_TO_USER_TOOL_NAME = "send_to_user";
 const HOME_WIDGET_SET_TOOL_NAME = "gentic_widget_set";
+const GENTIC_APP_PUBLISH_TOOL_NAME = "gentic_app_publish";
 // 4,000 UTF-16 units stay inside MAX_PARSED_BYTES even as 3-byte characters.
 export const SEND_TO_USER_MAX_LENGTH = 4_000;
 
@@ -68,7 +69,26 @@ interface CompactToolOutput {
   checks?: Array<{ rerun: boolean }>;
   sentMessage?: string;
   homeWidgetId?: string;
+  genticApp?: GenticAppReference;
 }
+
+/** The app `gentic_app_publish` saved, as its thread card shows it. */
+export interface GenticAppReference {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+}
+
+const readGenticAppReference = (value: unknown): GenticAppReference | undefined => {
+  if (!Predicate.isObject(value)) return undefined;
+  const id = boundedId(value.id);
+  const { name, icon } = value;
+  if (id === undefined || typeof name !== "string" || typeof icon !== "string") return undefined;
+  if (name.length === 0 || name.length > 60 || icon.length === 0 || icon.length > 16) {
+    return undefined;
+  }
+  return { id, name, icon };
+};
 
 function readResult(value: unknown, budget: ResultReadBudget, depth = 0): ResultEnvelope {
   if (depth > MAX_ENVELOPE_DEPTH || budget.remainingNodes-- <= 0) {
@@ -219,6 +239,8 @@ export function compactDynamicToolOutput(
       Predicate.isObject(data.widget) ? data.widget.id : data.homeWidgetId,
     );
     if (homeWidgetId !== undefined) output.homeWidgetId = homeWidgetId;
+    const genticApp = readGenticAppReference(data.genticApp);
+    if (genticApp !== undefined) output.genticApp = genticApp;
     const htmlRender = readHtmlRenderReference(data.htmlRender);
     if (htmlRender !== undefined) output.htmlRender = htmlRender;
     const mcpApp = readMcpAppReference(data[MCP_APP_OUTPUT_KEY]);
@@ -499,4 +521,19 @@ export function homeWidgetIdFromToolItem(item: {
   }
   const output = compactDynamicToolOutput(item.output);
   return output?.isError ? undefined : output?.homeWidgetId;
+}
+
+/** The app `gentic_app_publish` saved, which clients show as a card that opens it. */
+export function genticAppFromToolItem(item: {
+  readonly toolName: string | null | undefined;
+  readonly output?: unknown;
+}): GenticAppReference | undefined {
+  if (
+    item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
+    resolveGenticMcpToolId(item.toolName) !== GENTIC_APP_PUBLISH_TOOL_NAME
+  ) {
+    return undefined;
+  }
+  const output = compactDynamicToolOutput(item.output);
+  return output?.isError ? undefined : output?.genticApp;
 }

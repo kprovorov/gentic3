@@ -83,7 +83,7 @@ import type { ThreadRunSummary } from "@gentic/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@gentic/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@gentic/contracts/settings";
 import { resolveGenticMcpToolDefinition } from "@gentic/shared/genticMcpToolPresentation";
-import { compactDynamicToolOutput } from "@gentic/shared/toolOutput";
+import { compactDynamicToolOutput, type GenticAppReference } from "@gentic/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@gentic/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@gentic/shared/mcpApp";
 import { formatDuration } from "@gentic/shared/orchestrationTimingCopy";
@@ -107,6 +107,7 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (
     entry.kind === "html-render" ||
     entry.kind === "home-widget" ||
+    entry.kind === "gentic-app" ||
     entry.kind === "mcp-app" ||
     entry.kind === "sent-message"
   ) {
@@ -764,6 +765,12 @@ type MessagesTimelineRowContent =
       widgetId: string;
     }
   | {
+      kind: "gentic-app";
+      id: string;
+      createdAt: string;
+      genticApp: GenticAppReference;
+    }
+  | {
       kind: "mcp-app";
       id: string;
       createdAt: string;
@@ -951,6 +958,7 @@ function deriveSupersededAttemptFolds(
       (entry.kind === "event" && entry.projectedItem.item.type === "handoff") ||
       entry.kind === "html-render" ||
       entry.kind === "home-widget" ||
+      entry.kind === "gentic-app" ||
       entry.kind === "mcp-app" ||
       entry.kind === "sent-message" ||
       timelineEntryIsPersistentResourceCard(entry) ||
@@ -2744,6 +2752,17 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
+    if (timelineEntry.kind === "gentic-app") {
+      nextRows.push({
+        kind: "gentic-app",
+        id: timelineEntry.id,
+        historyEndOrdinal: timelineEntry.historyOrdinal,
+        createdAt: timelineEntry.createdAt,
+        genticApp: timelineEntry.genticApp,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "home-widget") {
       nextRows.push({
         kind: "home-widget",
@@ -3444,6 +3463,16 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "home-widget": {
       const bw = b as typeof a;
       return a.createdAt === bw.createdAt && a.widgetId === bw.widgetId;
+    }
+
+    case "gentic-app": {
+      const bg = b as typeof a;
+      return (
+        a.createdAt === bg.createdAt &&
+        a.genticApp.id === bg.genticApp.id &&
+        a.genticApp.name === bg.genticApp.name &&
+        a.genticApp.icon === bg.genticApp.icon
+      );
     }
 
     case "mcp-app": {
