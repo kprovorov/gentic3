@@ -20,7 +20,7 @@ const shared = {
 const AppPublishTool = Tool.make("gentic_app_publish", {
   ...shared,
   description:
-    "Publish a Gentic App: a small React tool with its own full-screen view that the user keeps in Gentic and opens again later. Use it when the user asks for an app or tool for themselves; never for their project's code. Without `appId`, creates one; with `appId`, publishes its next version, replacing every file. Write TSX; `entry` default-exports the root component. Imports: only `react`, `react/jsx-runtime`, `react-dom/client` and the app's own files. No CSS files: use style props or a <style> element. The app runs sandboxed: no web requests, no storage, no access to the user's files or Gentic, so put the data it needs in the source.",
+    "Publish a Gentic App: a small React tool with its own full-screen view that the user keeps in Gentic and opens again later. Use it when the user asks for an app or tool for themselves; never for their project's code. Without `appId`, creates one; with `appId`, publishes its next version, replacing every file. Write TSX. Imports: only `react`, `gentic/ui` (controls in the user's theme; use it by default), `gentic/charts` and the app's own files. No CSS files: use style props or a <style> element. The app runs sandboxed: no web requests, no storage, no access to the user's files or Gentic, so put the data it needs in the source.",
   parameters: Schema.Struct({
     appId: Schema.optionalKey(
       GenticAppId.annotate({ description: "Publish a new version of this app." }),

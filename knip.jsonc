@@ -65,7 +65,7 @@
         "scripts/fetch-expo-schema.ts",
         "scripts/update-test-shard-weights.ts",
         "scripts/verify-background-live.ts",
-        // Run by hand to rebuild the bundled React libraries for Gentic Apps.
+        // `vp run gentic-app-libs:generate` builds what Gentic Apps import.
         "scripts/build-gentic-app-libs.ts",
         "src/provider/testFixtures/*.mjs",
         // graphqlgen reads its config.

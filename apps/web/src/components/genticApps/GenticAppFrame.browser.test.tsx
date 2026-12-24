@@ -17,11 +17,11 @@ interface Probe {
 
 const listen = () => {
   const probes = new Map<string, Probe>();
-  const rendered = new Set<string>();
+  const rendered = new Map<string, unknown>();
   const onMessage = (event: MessageEvent<unknown>) => {
-    const data = event.data as { probe?: string; done?: unknown; rendered?: boolean } | null;
+    const data = event.data as { probe?: string; done?: unknown; rendered?: unknown } | null;
     if (typeof data?.probe !== "string") return;
-    if (data.rendered === true) rendered.add(data.probe);
+    if (data.rendered !== undefined) rendered.set(data.probe, data.rendered);
     if (Array.isArray(data.done)) probes.set(data.probe, data as unknown as Probe);
   };
   window.addEventListener("message", onMessage);
@@ -55,8 +55,9 @@ describe("GenticAppFrame", () => {
       webrtc: "undefined",
     });
     expect(hostile?.childRealmWebrtc).not.toBe("reached");
-    // React ran through the import map and the prelude in the app beside it.
-    await vi.waitFor(() => expect(messages.rendered.has("benign")).toBe(true), APP_LOAD);
+    // React and the kit ran through the import map and the prelude in the app beside it, which
+    // knows the user's language.
+    await vi.waitFor(() => expect(messages.rendered.get("benign")).toBe("en"), APP_LOAD);
     // The hostile app's own frame takes its crash report; the other app's frame does not.
     await expect.element(screen.getByText("spoofed by hostile")).toBeVisible();
     expect(screen.getByRole("alert").elements()).toHaveLength(1);

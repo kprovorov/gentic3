@@ -23,11 +23,14 @@ export { shouldBundleCliDependency };
 
 const sourceDir = NodePath.join(import.meta.dirname, "src");
 const serverAssets = Object.fromEntries(
-  NodeFS.globSync("**/*.raw.{html,js,mjs,cjs}", { cwd: sourceDir })
+  NodeFS.globSync("**/*.raw.{html,js,mjs,cjs,woff2}", { cwd: sourceDir })
     .sort()
     .map((file) => [
       file.replaceAll("\\", "/"),
-      NodeFS.readFileSync(NodePath.join(sourceDir, file), "utf8"),
+      NodeFS.readFileSync(
+        NodePath.join(sourceDir, file),
+        file.endsWith(".woff2") ? "base64" : "utf8",
+      ),
     ]),
 );
 

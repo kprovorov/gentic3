@@ -13,3 +13,11 @@ export function rawAsset(path: `${string}.raw.${"html" | "js" | "mjs" | "cjs"}`)
   if (text === undefined) throw new Error(`Missing bundled server asset: ${path}`);
   return text;
 }
+
+/** Bytes are embedded as base64, since the bundle holds text. */
+export function rawAssetBytes(path: `${string}.raw.woff2`): Uint8Array {
+  if (!assets) return NodeFS.readFileSync(new URL(path, import.meta.url));
+  const base64 = assets[path];
+  if (base64 === undefined) throw new Error(`Missing bundled server asset: ${path}`);
+  return Buffer.from(base64, "base64");
+}

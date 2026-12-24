@@ -74,10 +74,27 @@ const syntaxProblem = (file: string, error: unknown): GenticAppBuildProblem => {
   };
 };
 
+/** What each library exports, by specifier. */
+export type GenticAppLibraryExports = ReadonlyMap<string, ReadonlyArray<string>>;
+
+export const moduleExports = (source: string): ReadonlyArray<string> =>
+  parseModule(source)[1].map(({ n }) => n);
+
+/** The names `import { a, b as c } from` and `import d from` take, from the text before the specifier. */
+const importedNames = (statement: string): ReadonlyArray<string> => {
+  const text = statement.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, " ");
+  const named = /\{([^}]*)\}/.exec(text)?.[1] ?? "";
+  return [
+    ...(/^\s*import\s*(?!type\b)[\p{L}_$]/u.test(text) ? ["default"] : []),
+    ...named.split(",").flatMap((part) => part.trim().split(/\s+/)[0] || []),
+  ];
+};
+
 /** Converts every file and checks each import, so an app either builds whole or not at all. */
 export const buildGenticApp = (input: {
   readonly entry: string;
   readonly files: ReadonlyArray<GenticAppSourceFile>;
+  readonly libraryExports: GenticAppLibraryExports;
 }): GenticAppBuildResult => {
   const problems: Array<GenticAppBuildProblem> = [];
   const sources = new Map<string, string>();
@@ -175,6 +192,20 @@ export const buildGenticApp = (input: {
         }
         replacement = relativeTo(path, outputPath(target));
       } else if (SUPPORTED.includes(specifier)) {
+        const available = input.libraryExports.get(specifier) ?? [];
+        const missing =
+          found.d === -1
+            ? importedNames(code.slice(found.ss, found.s)).filter(
+                (name) => !available.includes(name),
+              )
+            : [];
+        if (missing.length > 0) {
+          problems.push({
+            file: path,
+            line,
+            message: `"${specifier}" has no export ${missing.join(", ")}. It exports ${available.filter((name) => !name.startsWith("_")).join(", ")}.`,
+          });
+        }
         replacement = specifier;
       } else {
         problems.push({

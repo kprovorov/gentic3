@@ -692,6 +692,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(affected.includes("@gentic/shared") || files.includes("scripts/generate-html-render.ts")
       ? [command("HTML preview assets", ["run", "html-render:generate", "--check"])]
       : []),
+    ...(affected.includes("@gentic/app-kit") ||
+    files.includes("apps/server/scripts/build-gentic-app-libs.ts")
+      ? [command("Gentic App libraries", ["run", "gentic-app-libs:generate", "--check"])]
+      : []),
     ...(runI18n ? [command("i18n", ["run", "i18n:check"])] : []),
     ...(affected.includes("@gentic/marketing")
       ? [command("astro check", ["run", "--filter", "@gentic/marketing", "typecheck"])]
