@@ -157,8 +157,12 @@ addEventListener("error", (event) => report(event.error ?? event.message));
 addEventListener("unhandledrejection", (event) => report(event.reason));
 Promise.all([import("react"), import("react-dom/client"), import(${JSON.stringify(`../${entryModule}`)})])
   .then(([React, ReactDOM, app]) => {
-    if (typeof app.default !== "function") throw new Error("The entry file has no default export to render.");
-    ReactDOM.createRoot(document.getElementById("root"), { onUncaughtError: report }).render(React.createElement(app.default));
+    const Root = app.default;
+    // memo, forwardRef and lazy components are objects tagged with $$typeof.
+    if (typeof Root !== "function" && typeof Root?.$$typeof !== "symbol") {
+      throw new Error("The entry file has no default export to render.");
+    }
+    ReactDOM.createRoot(document.getElementById("root"), { onUncaughtError: report }).render(React.createElement(Root));
   })
   .catch(report);
 `;
