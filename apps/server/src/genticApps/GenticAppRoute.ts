@@ -27,4 +27,6 @@ export const layer = HttpRouter.add(
       contentType: served.headers["content-type"],
     });
   }),
+  // The path carries a bearer token; spans and request logs record it as REDACTED.
+  { redactedParams: ["*"] },
 );
