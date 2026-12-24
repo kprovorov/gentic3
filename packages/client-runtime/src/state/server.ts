@@ -1390,6 +1390,10 @@ export function createServerEnvironmentAtoms<R, E>(
       ),
     );
   });
+  const genticAppsLive = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "environment-data:server:gentic-apps:live",
+    tag: WS_METHODS.genticAppsSubscribe,
+  });
   const workflowsLive = createEnvironmentSubscriptionAtomFamily(runtime, {
     label: "environment-data:server:workflows:live",
     // Asks for what changed after the first list; a server older than that sends whole lists.
@@ -1733,6 +1737,23 @@ export function createServerEnvironmentAtoms<R, E>(
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
+    }),
+    genticAppsLive,
+    // A fresh URL for each version, so an open app reloads when an agent publishes the next one.
+    // Reopening the page after an hour mints a fresh link rather than reusing one near expiry.
+    genticAppOpen: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:gentic-apps:open",
+      tag: WS_METHODS.genticAppsOpen,
+      staleTimeMs: 60 * 60 * 1000,
+      refreshTrigger: ({ environmentId, input }) => {
+        const live = genticAppsLive({ environmentId, input: {} });
+        return Atom.make(
+          (get) =>
+            Option.getOrUndefined(AsyncResult.value(get(live)))?.apps.find(
+              (app) => app.id === input.appId,
+            )?.version,
+        );
+      },
     }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads

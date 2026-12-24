@@ -4,7 +4,7 @@ import {
 } from "@gentic/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { FlaskConicalIcon } from "lucide-react";
+import { FlaskConicalIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
@@ -125,6 +125,7 @@ function LabsSettings() {
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
+        <GenticAppsRow />
         <BackgroundCompactionRow />
         <McpGatewayRow />
         <SimlockHostsRow />
@@ -357,6 +358,38 @@ function WorkflowsRow() {
           checked={settings.workflowsEnabled}
           onCheckedChange={(checked) => updateSettings({ workflowsEnabled: Boolean(checked) })}
           aria-label={gt`Workflows`}
+        />
+      }
+    />
+  );
+}
+
+function GenticAppsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("gentic-apps-beta")}
+      settingKeys={["genticAppsEnabled"]}
+      description={gt`Ask an agent for an app with its own screen, kept on this server. Open it from the thread that made it. Off hides apps and their tools but keeps the apps.`}
+      status={
+        <span className="flex items-start gap-1.5 text-warning">
+          <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <T>
+            Apps run sandboxed: they can't reach your files, your Gentic session or other apps. An
+            app written to steal data could still send its own data out through address lookups.
+          </T>
+        </span>
+      }
+      control={
+        <ScopedSwitch
+          settingKeys={["genticAppsEnabled"]}
+          checked={settings.genticAppsEnabled}
+          onCheckedChange={(checked) => updateSettings({ genticAppsEnabled: Boolean(checked) })}
+          aria-label={gt`Gentic Apps`}
         />
       }
     />

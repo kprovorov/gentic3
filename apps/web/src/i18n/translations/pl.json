@@ -7043,6 +7043,8 @@
   "889dc706634b035f": "Nie udało się wczytać folderu.",
   "fd0322cdd77dacec": "Przygotowywanie pobierania pliku…",
   "5b1c5de444b1e917": "Nie udało się pobrać pliku",
+  "d98cbfb940ca70ca": "Ta aplikacja przestała działać.",
+  "9d91ffb0b9fa6a12": "Poproś agenta, który ją utworzył, o poprawkę, a potem odśwież.",
   "d498e8e9a32fe62b": "Nie udało się połączyć z serwerem.",
   "0f6d03b1323bca27": "Coś poszło nie tak. Spróbuj ponownie.",
   "7227c80299491e90": "Wysłano",
@@ -7507,6 +7509,10 @@
   "8dde65fb15633837": "Otwieranie tego w przeglądarce środowiska, która ma dostęp do jego sieci",
   "a7cc5ea7388fc0bd": "Sprawdzanie proxy i zapory sieciowej",
   "c8e5d8e9e51be6fb": "Przeładuj",
+  "21bf92c538c21ac9": "Gentic App",
+  "6f32fd65367f7e18": "Ścieżka nawigacji Gentic App",
+  "a03febb766cf2178": "Gentic Apps są wyłączone",
+  "ff3696f15cf2d1cd": "Włącz je w Ustawieniach, w sekcji Labs. Twoje aplikacje nadal tam są.",
   "765a5bd90b0d110e": "Usunięty profil",
   "3e2baa73d40b4fe6": "Nie udało się otworzyć tego adresu",
   "c51251c6922d0597": "Wpisz adres URL http lub https.",
@@ -9660,6 +9666,8 @@
   "c636408d2961fdac": "Uruchamiaj wieloetapowe przepływy pracy z plików w folderze workflows w katalogu domowym Gentic tego serwera. Otwieraj je z palety poleceń. Gdy wyłączone, nic w tym folderze się nie uruchamia; uruchomienia czekają, aż zostanie włączone ponownie.",
   "1c1929d5704758d3": "Powiązane środowiska",
   "b43641ed4dc3539a": "Przepływy pracy",
+  "f733676a559eeab4": "Poproś agenta o aplikację z własnym ekranem, przechowywaną na tym serwerze. Otwórz ją z wątku, który ją utworzył. Wyłączenie ukrywa aplikacje i ich narzędzia, ale je zachowuje.",
+  "2eb3b2d4f9ac1a89": "Gentic Apps",
   "1740c3938dd7faa9": "Ile pominiętych uruchomień każdy workflow przechowuje w swojej historii. Starsze pominięte uruchomienia są usuwane, a uruchomienia, które coś zrobiły, są zawsze przechowywane.",
   "a8db80235fa5f820": "Przywróć domyślną liczbę przechowywanych pominiętych uruchomień",
   "b02798098387a77e": "Przechowywane pominięte uruchomienia",
@@ -11804,6 +11812,10 @@
   "d2186474e9a34805": "Serwer",
   "e0f1789c4964d62c": "Adres lub polecenie",
   "96a93da2b0cbb58c": "Otwórz Laboratorium",
+  "6d4c8167a5bf5bd2": "Nie udało się wczytać aplikacji",
+  "36cb6bb15399859d": "Nie znaleziono aplikacji",
+  "ee0876322be3033e": "Ten serwer nie ma aplikacji z tym linkiem.",
+  "58c874414ce5d01c": "Nie udało się otworzyć aplikacji",
   "ce3e67b64d87bb9c": "Wylogowywanie…",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
   "14f96c8b70800339": "Nie udało się odczytać konfiguracji agentów",
@@ -12187,6 +12199,7 @@
   "6a6e92b79568d715": "dostępność a11y czytnik ekranu nvda jaws voiceover orca narrator tytuł okna tytuł karty alt tab pasek zadań status wątku kolejność praca zatwierdzenie",
   "3ada1848b0aaf330": "beta udostępnianie gość zaproszenie link współpracownik oglądaj gentic connect tunel",
   "250a9fc4b7e8bbda": "beta przepływ pracy trwałe uruchomienia automatyzacja kroki harmonogram webhook folder",
+  "b63016f8d8cf7004": "beta aplikacje narzędzie react sandbox piaskownica agent utworzona ekran apps",
   "ad9c3407cab83d7a": "workflow przepływ pracy historia retencja usuwanie stare pominięte uruchomienia webhook",
   "ab8f35e31aabf233": "beta kompaktuj kompaktowanie kontekst okno kontekstu podsumowanie przerwa codex claude pi opencode",
   "d2f2aa0fd4e21fc9": "tab complete autouzupełnianie uzupełnianie przewiduj następny prompt wiadomość claude codex tekst widmo",
@@ -13398,6 +13411,7 @@
   "454bb336dd9f898e": "Wróć",
   "0cba1f5dd57f69fe": "Rozumiem",
   "a09d3470de3cbd79": ["Udostępnij wątek gościowi, który ogląda go na żywo w przeglądarce i wysyła wiadomości przez Ciebie zatwierdzane. Wymaga Gentic Connect: zaloguj się i powiąż ten komputer w", " ", { "t": "Link", "i": 1, "c": "Udostępnianie i dostęp" }, ". Wyłączenie kończy wszystkie linki gości."],
+  "7b30899feba785ca": "Aplikacje działają w piaskownicy: nie mają dostępu do Twoich plików, sesji Gentic ani innych aplikacji. Aplikacja napisana do kradzieży danych mogłaby jednak wysłać własne dane na zewnątrz przez zapytania o adresy.",
   "2b981fe9c6eb02a6": ["Pozwól panelowi urządzeń dzierżawić symulatory i emulatory z Twojej własnej", " ", { "t": "a", "i": 1, "c": "Simlock" }, " ", "puli, dodanej w", " ", { "t": "Link", "i": 2, "c": "Urządzenia" }, ". Wersja alfa, która może się zmienić lub zepsuć. Gentic nigdy nie instaluje Simlock."],
   "7fb7ec3e37bcad13": "Nie udało się zapisać. Spróbuj ponownie.",
   "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
@@ -13469,6 +13483,12 @@
       }
     ]
   ],
+  "951d96d222a1b10b": [["count", "plural", { "one": ["Opublikowano Gentic App ", ["count"], " raz"], "few": ["Opublikowano Gentic Apps ", ["count"], " razy"], "many": ["Opublikowano Gentic Apps ", ["count"], " razy"], "other": ["Opublikowano Gentic Apps ", ["count"], " razy"] }]],
+  "859fd0c5de2f16b9": [["count", "plural", { "one": ["Próbowano opublikować Gentic App ", ["count"], " raz"], "few": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "many": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "other": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"] }]],
+  "2b1c43c426da245a": [["count", "plural", { "one": ["Wyświetlono listę Gentic Apps ", ["count"], " raz"], "few": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "many": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "other": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"] }]],
+  "c433ba13a81ea19e": [
+    ["count", "plural", { "one": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " raz"], "few": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "many": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "other": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"] }]
+  ],
   "08021c171417a26b": [
     ["count", "plural", { "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"] }]
   ],
@@ -13486,6 +13506,7 @@
   ],
   "c9dfe145a351c5d0": "Widżet ekranu głównego",
   "346bf488c7cdef6c": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Następna wersja aplikacji Gentic na telefon pozwoli dodać ten widżet.",
+  "1704665db9ef5519": "Gentic App",
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [

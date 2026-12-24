@@ -18,6 +18,8 @@ Leaving a client out needs a reason in the PR's **Surfaces** section, and only t
 - Mobile (may skip web and desktop, never one of the two mobile clients): haptics, widgets, Live Activities, camera, swipe gestures, native navigation.
 - Any client: it does not have the changed feature at all (a fix to a settings page that client never had). Name the feature and entry point it lacks; reviewers check it. A _new_ feature never uses this reason: it is built on every client.
 
+Named exceptions the maintainer approved: Gentic Apps ship on web and desktop first; the mobile clients follow.
+
 A reason excuses only the omission it explains, and only the platform-bound piece: the rest of the feature still ships everywhere it works without that piece.
 
 Keyboard shortcuts are not on this list. A shortcut for a core command (send, new thread, switch threads, stop, model or effort) belongs on both mobile clients too, because iPad with a hardware keyboard is supported. Only shortcuts for desktop-only features stay on web.

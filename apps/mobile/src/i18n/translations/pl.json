@@ -8173,6 +8173,12 @@
       }
     ]
   ],
+  "951d96d222a1b10b": [["count", "plural", { "one": ["Opublikowano Gentic App ", ["count"], " raz"], "few": ["Opublikowano Gentic Apps ", ["count"], " razy"], "many": ["Opublikowano Gentic Apps ", ["count"], " razy"], "other": ["Opublikowano Gentic Apps ", ["count"], " razy"] }]],
+  "859fd0c5de2f16b9": [["count", "plural", { "one": ["Próbowano opublikować Gentic App ", ["count"], " raz"], "few": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "many": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "other": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"] }]],
+  "2b1c43c426da245a": [["count", "plural", { "one": ["Wyświetlono listę Gentic Apps ", ["count"], " raz"], "few": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "many": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "other": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"] }]],
+  "c433ba13a81ea19e": [
+    ["count", "plural", { "one": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " raz"], "few": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "many": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "other": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"] }]
+  ],
   "08021c171417a26b": [
     ["count", "plural", { "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"] }]
   ],
