@@ -1,10 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { isPendingUserInputOptionSelected } from "@gentic/client-runtime/state/pending-user-input";
 import {
+  approvalOptionLabel,
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
-  PROJECT_APPROVAL_LABEL,
+  genticAppApprovalQuestion,
+  isLastingApproval,
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
   type ThreadPendingApproval,
@@ -197,8 +199,11 @@ export function PendingApprovalCard(props: {
   ];
   const warning = options.find((option) => option.warning)?.warning;
   const canRespond = approval.responseCapability === "live";
-  const { pushHooks } = approval;
-  const detail = !pushHooks && approval.detail ? approvalTextParts(approval.detail) : null;
+  const { genticApp, pushHooks } = approval;
+  const question = genticApp
+    ? genticAppApprovalQuestion(genticApp, approval.detail, m)
+    : approval.detail;
+  const detail = !pushHooks && question ? approvalTextParts(question) : null;
   const detailText = (parts: ReadonlyArray<{ readonly text: string }>) =>
     parts.map((part) => part.text).join("");
   return (
@@ -264,11 +269,11 @@ export function PendingApprovalCard(props: {
       ) : null}
       <View layout={{ gap: 8 }}>
         {options
-          .filter((option) => option.scope !== "project" || canRememberApproval)
+          .filter((option) => canRememberApproval || !isLastingApproval(option, genticApp))
           .map((option) => (
             <Button
               key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
+              label={approvalOptionLabel(option, genticApp, m)}
               tone={
                 option.decision === "accept"
                   ? "primary"
