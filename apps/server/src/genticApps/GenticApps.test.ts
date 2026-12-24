@@ -225,6 +225,14 @@ it.layer(layer)("GenticApps", (it) => {
       assert.include(importMessage, "App.tsx:1");
       assert.include(importMessage, "react, react/jsx-runtime, react-dom/client");
 
+      const reserved = yield* callTool("gentic_app_publish", {
+        ...counter("x"),
+        entry: "__gentic/boot.tsx",
+        files: [{ ...counter("x").files[0], path: "__gentic/boot.tsx" }],
+      });
+      assert.isTrue(reserved.isError);
+      assert.include(JSON.stringify(reserved.content), "reserved for Gentic");
+
       const wordIcon = yield* Effect.flip(
         callTool("gentic_app_publish", { ...counter("x"), icon: "calculator" }),
       );

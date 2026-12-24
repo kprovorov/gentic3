@@ -1,5 +1,5 @@
 import type { GenticAppSourceFile } from "@gentic/contracts";
-import { GENTIC_APP_LIBRARIES } from "@gentic/shared/genticAppSandbox";
+import { GENTIC_APP_BOOT_FILE, GENTIC_APP_LIBRARIES } from "@gentic/shared/genticAppSandbox";
 import { parse as parseModule } from "es-module-lexer/js";
 import { transform, type Transform } from "sucrase";
 
@@ -19,6 +19,8 @@ export type GenticAppBuildResult =
 
 const SUPPORTED = Object.keys(GENTIC_APP_LIBRARIES);
 const SUPPORTED_TEXT = SUPPORTED.join(", ");
+// Gentic serves its own files from here, so an app file there would never load.
+const RESERVED_FOLDER = GENTIC_APP_BOOT_FILE.slice(0, GENTIC_APP_BOOT_FILE.indexOf("/") + 1);
 const EXTENSIONS = [".tsx", ".ts", ".jsx", ".js"] as const;
 
 const transformsFor = (path: string): Array<Transform> =>
@@ -88,6 +90,13 @@ export const buildGenticApp = (input: {
   const outputs = new Map<string, string>();
   for (const file of input.files) {
     const output = outputPath(file.path);
+    if (output.startsWith(RESERVED_FOLDER)) {
+      problems.push({
+        file: file.path,
+        message: `The ${RESERVED_FOLDER} folder is reserved for Gentic. Use another folder name.`,
+      });
+      continue;
+    }
     const clash = outputs.get(output);
     if (clash !== undefined) {
       problems.push({
