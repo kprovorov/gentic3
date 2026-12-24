@@ -1,4 +1,5 @@
 import { GenticApp, GenticAppId, GenticAppSource, OrchestratorMcpFailure } from "@gentic/contracts";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as GenticApps from "../../../genticApps/GenticApps.ts";
@@ -12,6 +13,7 @@ const shared = {
     McpInvocationContext.McpInvocationContext,
     ThreadManagementService.ThreadManagementService,
     GenticApps.GenticApps,
+    SecureRandom.SecureRandom,
   ],
 };
 

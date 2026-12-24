@@ -20,6 +20,14 @@ The route is unauthenticated because an opaque-origin frame can't send credentia
 
 An app can still cause DNS lookups, and in some browsers bare connection attempts, to names it picks, and hide its own data in those names. Nothing comes back, and it can't reach Gentic, files or other apps this way. No page policy or script stops it. The maintainer accepted this gap, so Gentic Apps stay in Labs with a warning next to the toggle. Never claim apps can't send data out, in UI copy, tool descriptions or docs.
 
+## Why the tools ask, not the provider
+
+Publishing changes something the user will open and trust, so outside Full access an agent has to ask first. The provider can't do the asking: Gentic's own tools are pre-approved for Claude, and other providers each decide for themselves. So the tool raises the approval itself, through [`GenticAppApprovals.ts`](../../apps/server/src/genticApps/GenticAppApprovals.ts), and every provider behaves the same. It is a normal pending approval in the calling thread, marked `askedByGentic` so the answer is never sent to a provider that didn't ask.
+
+- Any tool that changes an app, its data or its versions goes through this check. Listing, reading source and working on a draft don't. What the user does inside an app never does.
+- "Always allow" is stored on the app and covers publishing and data for that app only. Deleting uses the `always` rule, which asks even in Full access and ignores "always allow".
+- Nobody is there to answer a scheduled run, or anything it starts, so it is refused at once unless the app is on "always allow".
+
 ## Why data lives on the server
 
 Apps belong to the environment (environment ID plus app ID), not to a thread, project or client. Source, builds and versions are files under the server's state directory, so any client that can reach the environment, local, remote or through a tunnel, opens the same app, and deleting the thread that made it leaves it in place. The opaque origin has no storage of its own, so apps can't keep data between loads yet; when they do, it has to live on the server too.

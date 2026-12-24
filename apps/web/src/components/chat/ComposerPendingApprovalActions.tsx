@@ -1,11 +1,15 @@
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
+  type GenticAppApproval,
   type ProviderApprovalDecision,
   type ProviderApprovalOption,
   type RuntimeRequestId,
 } from "@gentic/contracts";
-import { PROJECT_APPROVAL_LABEL } from "@gentic/client-runtime/state/thread-requests";
+import {
+  approvalOptionLabel,
+  isLastingApproval,
+} from "@gentic/client-runtime/state/thread-requests";
 import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
 import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
@@ -23,6 +27,7 @@ interface ComposerPendingApprovalActionsProps {
   canRespond: boolean;
   disabled?: boolean;
   options?: ReadonlyArray<ProviderApprovalOption> | undefined;
+  genticApp?: GenticAppApproval | undefined;
   onRespondToApproval: (
     requestId: RuntimeRequestId,
     decision: ProviderApprovalDecision,
@@ -52,12 +57,12 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   canRespond,
   disabled = false,
   options: providerOptions,
+  genticApp,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
   const gt = useGT();
   const m = useMessages();
   const canRememberApproval = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
-  // Provider options carry server-authored labels; only the built-in defaults are translated.
   const options: ReadonlyArray<ProviderApprovalOption> =
     providerOptions ??
     DEFAULT_APPROVAL_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
@@ -68,7 +73,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
     (option) =>
       option.decision !== "decline" &&
       option.decision !== "accept" &&
-      (option.scope !== "project" || canRememberApproval),
+      (canRememberApproval || !isLastingApproval(option, genticApp)),
   );
 
   return (
@@ -86,7 +91,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
         const content = (
           <>
             {option.warning ? <TriangleAlertIcon className="size-3 shrink-0" /> : null}
-            <span>{option.label}</span>
+            <span>{approvalOptionLabel(option, genticApp, m)}</span>
           </>
         );
         const button = (
@@ -129,7 +134,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
                 >
                   {option.warning ? <TriangleAlertIcon className="size-3 text-warning" /> : null}
                   <span className="min-w-0 whitespace-normal wrap-break-word">
-                    {option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
+                    {approvalOptionLabel(option, genticApp, m)}
                   </span>
                 </MenuItem>
               );

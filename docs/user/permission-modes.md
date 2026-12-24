@@ -27,6 +27,12 @@ When an agent below **Full access** opens a PR using Gentic's built-in pull requ
 - Providers that can't show this prompt push without running hooks and inform the agent.
 - Direct shell commands (`git push`, `gh pr create`) follow the provider's normal command approval rules instead.
 
+## Gentic Apps below Full access
+
+Below **Full access**, an agent asks before it publishes a Gentic App or a new version of one, whichever provider it runs on. Choose **Always allow for this app** to stop being asked about that app, and turn it off again from the button at the top right of the app's page.
+
+A scheduled task can't wait for your answer, so below **Full access** it can only publish to apps you always allow.
+
 ## Provider differences
 
 Providers enforce permissions differently, and some read-only actions proceed even in **Supervised**:

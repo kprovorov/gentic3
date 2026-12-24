@@ -1,5 +1,6 @@
 import { OrchestratorMcpFailure, type GenticAppError } from "@gentic/contracts";
 import * as Effect from "effect/Effect";
+import { requireApproval } from "../../../genticApps/GenticAppApprovals.ts";
 import * as GenticApps from "../../../genticApps/GenticApps.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -8,8 +9,10 @@ import { GenticAppToolkit } from "./tools.ts";
 const NEXT =
   "Published. The user opens it from its card in this thread; an open app reloads to this version.";
 
-const toFailure = (error: GenticAppError) =>
-  new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });
+const toFailure = (error: GenticAppError | OrchestratorMcpFailure) =>
+  error._tag === "OrchestratorMcpFailure"
+    ? error
+    : new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });
 
 const linkedCallers = { refused: "publish this environment's Gentic Apps" } as const;
 
@@ -24,6 +27,17 @@ export const layer = McpToolAccess.toLayer(GenticAppToolkit, {
             appId,
             source: { name, icon, entry, files },
             threadId: scope.thread?.threadId,
+            approve: (stored) =>
+              requireApproval({
+                approval: {
+                  action: "publish",
+                  name: stored?.name ?? name,
+                  ...(stored === undefined ? { isNew: true } : {}),
+                  ...(stored === undefined || stored.name === name ? {} : { renamedTo: name }),
+                },
+                alwaysAllowed: stored?.alwaysAllowed === true,
+                rule: "stricter-modes",
+              }),
           })
           .pipe(Effect.mapError(toFailure));
         return { genticApp, next: NEXT };

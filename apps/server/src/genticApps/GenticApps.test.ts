@@ -2,14 +2,22 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
+  CommandId,
   EnvironmentId,
   EventId,
   type GenticApp,
   GenticAppId,
   MessageId,
+  NodeId,
   ProjectId,
+  type ProviderApprovalDecision,
+  ProviderDriverKind,
   ProviderInstanceId,
+  ProviderSessionId,
+  ProviderThreadId,
   RunId,
+  type RuntimeMode,
+  ScheduledTaskId,
   ThreadId,
 } from "@gentic/contracts";
 import {
@@ -22,6 +30,8 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import { McpSchema, McpServer } from "effect/ai";
 
@@ -29,27 +39,31 @@ import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpToolAccessTestkit from "../mcp/McpToolAccess.testkit.ts";
+import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
+import { CanRememberProjectApproval } from "../orchestration-v2/CommandPolicy.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
+import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as GenticAppApprovals from "./GenticAppApprovals.ts";
 import * as GenticApps from "./GenticApps.ts";
 
 const EPOCH = DateTime.makeUnsafe("2026-01-01T00:00:00.000Z");
 const threadId = ThreadId.make("thread-gentic-apps-test");
 const codex = ProviderInstanceId.make("codex");
 
-const scope = {
+const scopeOf = (caller: ThreadId, providerInstanceId = codex) => ({
   environmentId: EnvironmentId.make("environment-gentic-apps-test"),
   requestNamespace: "provider-session-gentic-apps-test",
   thread: {
-    threadId,
+    threadId: caller,
     providerSessionId: "provider-session-gentic-apps-test",
-    providerInstanceId: codex,
+    providerInstanceId,
   },
   client: undefined,
   capabilities: new Set<McpInvocationContext.McpCapability>(["orchestration"]),
   issuedAt: 1,
   genticApps: true,
-};
+});
 const client = McpSchema.McpServerClient.of({
   clientId: 1,
   clientCapabilities: {},
@@ -63,35 +77,131 @@ const client = McpSchema.McpServerClient.of({
   getClient: Effect.die("unused"),
 });
 
-const seedRunningThread = Effect.gen(function* () {
+/** A thread whose agent is mid-turn, started by its user unless a schedule or parent is given. */
+const seedRunningThread = Effect.fnUntraced(function* (
+  id: ThreadId,
+  options: {
+    readonly runtimeMode?: RuntimeMode;
+    readonly providerInstanceId?: ProviderInstanceId;
+    readonly scheduled?: boolean;
+    readonly parent?: ThreadId;
+  } = {},
+) {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const runId = RunId.make(`run:${threadId}`);
+  const providerInstanceId = options.providerInstanceId ?? codex;
+  const runId = RunId.make(`run:${id}`);
+  const rootNodeId = NodeId.make(`node:${id}`);
+  const providerThreadId = ProviderThreadId.make(`provider-thread:${id}`);
+  const userMessageId = MessageId.make(`msg:${id}`);
+  const shell = McpToolAccessTestkit.liveThreadShell(
+    id,
+    options.runtimeMode === undefined ? {} : { runtimeMode: options.runtimeMode },
+  );
   yield* projections.apply({
-    id: EventId.make(`thread:${threadId}`),
+    id: EventId.make(`thread:${id}`),
     type: "thread.created",
-    threadId,
+    threadId: id,
     occurredAt: EPOCH,
     payload: McpToolAccessTestkit.idleThreadProjection({
-      ...McpToolAccessTestkit.liveThreadShell(threadId),
+      ...shell,
       projectId: ProjectId.make("project:gentic-apps-test"),
       title: "Apps",
+      providerInstanceId,
+      modelSelection: { instanceId: providerInstanceId, model: "test-model" },
+      ...(options.parent === undefined
+        ? {}
+        : {
+            lineage: {
+              rootThreadId: options.parent,
+              parentThreadId: options.parent,
+              relationshipToParent: "subagent" as const,
+            },
+          }),
     }).thread,
   });
   yield* projections.apply({
-    id: EventId.make(`run:${threadId}`),
+    id: EventId.make(`message:${id}`),
+    type: "message.updated",
+    threadId: id,
+    runId,
+    occurredAt: EPOCH,
+    payload: {
+      id: userMessageId,
+      threadId: id,
+      runId,
+      nodeId: rootNodeId,
+      role: "user",
+      text: "Make me an app",
+      attachments: [],
+      streaming: false,
+      createdBy: options.parent === undefined ? "user" : "agent",
+      creationSource: "web",
+      ...(options.scheduled === true ? { scheduledTaskId: ScheduledTaskId.make("nightly") } : {}),
+      createdAt: EPOCH,
+      updatedAt: EPOCH,
+    },
+  });
+  const providerSessionId = ProviderSessionId.make(`provider-session:${id}`);
+  yield* projections.apply({
+    id: EventId.make(`provider-session:${id}`),
+    type: "provider-session.attached",
+    threadId: id,
+    occurredAt: EPOCH,
+    payload: {
+      id: providerSessionId,
+      driver: ProviderDriverKind.make(providerInstanceId),
+      providerInstanceId,
+      status: "running",
+      cwd: "/repo",
+      model: "test-model",
+      capabilities: CodexProviderCapabilities,
+      createdAt: EPOCH,
+      updatedAt: EPOCH,
+      lastError: null,
+    },
+  });
+  yield* projections.apply({
+    id: EventId.make(`provider-thread:${id}`),
+    type: "provider-thread.updated",
+    threadId: id,
+    occurredAt: EPOCH,
+    payload: {
+      id: providerThreadId,
+      driver: ProviderDriverKind.make(providerInstanceId),
+      providerInstanceId,
+      providerSessionId,
+      appThreadId: id,
+      ownerNodeId: null,
+      nativeThreadRef: null,
+      nativeConversationHeadRef: null,
+      status: "active",
+      firstRunOrdinal: 1,
+      lastRunOrdinal: 1,
+      handoffIds: [],
+      forkedFrom: null,
+      pendingBackgroundTasks: [],
+      contextUsage: null,
+      nativeMetadata: null,
+      goal: null,
+      createdAt: EPOCH,
+      updatedAt: EPOCH,
+    },
+  });
+  yield* projections.apply({
+    id: EventId.make(`run:${id}`),
     type: "run.updated",
-    threadId,
+    threadId: id,
     runId,
     occurredAt: EPOCH,
     payload: {
       id: runId,
-      threadId,
+      threadId: id,
       ordinal: 1,
-      providerInstanceId: codex,
-      modelSelection: { instanceId: codex, model: "gpt-5" },
-      providerThreadId: null,
-      userMessageId: MessageId.make(`msg:${threadId}`),
-      rootNodeId: null,
+      providerInstanceId,
+      modelSelection: { instanceId: providerInstanceId, model: "test-model" },
+      providerThreadId,
+      userMessageId,
+      rootNodeId,
       activeAttemptId: null,
       status: "running",
       requestedAt: EPOCH,
@@ -101,11 +211,12 @@ const seedRunningThread = Effect.gen(function* () {
       contextHandoffId: null,
     },
   });
+  return scopeOf(id, providerInstanceId);
 });
 
 const layer = McpHttpServer.layerGenticAppToolkit.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-  Layer.provideMerge(Layer.effectDiscard(seedRunningThread)),
+  Layer.provideMerge(Layer.effectDiscard(seedRunningThread(threadId))),
   Layer.provideMerge(
     GenticApps.layer.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   ),
@@ -118,7 +229,7 @@ const layer = McpHttpServer.layerGenticAppToolkit.pipe(
   ),
 );
 
-const callTool = (name: string, args: Record<string, unknown>) =>
+const callTool = (name: string, args: Record<string, unknown>, scope = scopeOf(threadId)) =>
   McpServer.McpServer.pipe(
     Effect.flatMap((server) => server.callTool({ name, arguments: args })),
     Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
@@ -140,6 +251,52 @@ const counter = (label: string) => ({
     },
   ],
 });
+
+/** The next approval raised in a thread, once its card is stored. */
+const nextApproval = Effect.fnUntraced(function* (id: ThreadId, afterSequence = 0) {
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const raised = yield* threads
+    .streamStoredEventsFrom({ threadId: id, afterSequence, eventType: "turn-item.updated" })
+    .pipe(
+      Stream.filterMap(({ event, sequence }) =>
+        event.type === "turn-item.updated" &&
+        event.payload.type === "approval_request" &&
+        event.payload.status === "waiting"
+          ? Result.succeed({ card: event.payload, sequence })
+          : Result.failVoid,
+      ),
+      Stream.runHead,
+    );
+  return Option.getOrThrow(raised);
+});
+
+/** Publishes from `scope`'s thread, answering the approval it raises. */
+const publishAndAnswer = Effect.fnUntraced(function* (
+  scope: ReturnType<typeof scopeOf>,
+  args: Record<string, unknown>,
+  decision: ProviderApprovalDecision,
+) {
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const { threadId } = scope.thread;
+  const before = yield* threads.getThreadEventSequence(threadId);
+  const publishing = yield* callTool("gentic_app_publish", args, scope).pipe(Effect.forkChild);
+  const { card } = yield* nextApproval(threadId, before);
+  yield* threads
+    .dispatch({
+      type: "runtime-request.respond",
+      commandId: CommandId.make(`answer:${card.requestId}`),
+      threadId,
+      requestId: card.requestId,
+      decision,
+    })
+    .pipe(Effect.provideService(CanRememberProjectApproval, true));
+  return { card, result: yield* Fiber.join(publishing) };
+});
+
+const publishedApp = (result: { readonly structuredContent?: unknown }) =>
+  (result.structuredContent as { genticApp: GenticApp }).genticApp;
+
+const allowed = () => Effect.succeed("allowed" as const);
 
 const origin = "https://gentic.test";
 const serve = (relativeUrl: string) =>
@@ -243,7 +400,7 @@ it.layer(layer)("GenticApps", (it) => {
   it.effect("serves every script with the WebRTC prelude and nothing that redirects", () =>
     Effect.gen(function* () {
       const apps = yield* GenticApps.GenticApps;
-      const app = yield* apps.publish({ source: counter("Served") });
+      const app = yield* apps.publish({ source: counter("Served"), approve: allowed });
       const opened = yield* apps.open(app.id);
 
       const wrapper = yield* serve(opened.relativeUrl);
@@ -295,7 +452,7 @@ it.layer(layer)("GenticApps", (it) => {
     Effect.gen(function* () {
       const apps = yield* GenticApps.GenticApps;
       const settings = yield* ServerSettings.ServerSettingsService;
-      const app = yield* apps.publish({ source: counter("Kept") });
+      const app = yield* apps.publish({ source: counter("Kept"), approve: allowed });
       const opened = yield* apps.open(app.id);
 
       yield* settings.updateSettings({ genticAppsEnabled: false });
@@ -309,6 +466,188 @@ it.layer(layer)("GenticApps", (it) => {
       assert.strictEqual((yield* serve(opened.relativeUrl)).status, 200);
       const missing = yield* apps.open(GenticAppId.make("not-an-app")).pipe(Effect.flip);
       assert.include(missing.message, "not-an-app");
+    }),
+  );
+
+  it.effect(
+    "asks in every stricter mode, whichever provider runs the agent, and never otherwise",
+    () =>
+      Effect.gen(function* () {
+        const threads = yield* ThreadManagementService.ThreadManagementService;
+        for (const [runtimeMode, provider] of [
+          ["approval-required", "codex"],
+          ["auto-accept-edits", "claudeAgent"],
+          ["auto", "claudeAgent"],
+        ] as const) {
+          const scope = yield* seedRunningThread(ThreadId.make(`thread-${runtimeMode}`), {
+            runtimeMode,
+            providerInstanceId: ProviderInstanceId.make(provider),
+          });
+          assert.isFalse((yield* callTool("gentic_app_list", {}, scope)).isError);
+          const { card, result } = yield* publishAndAnswer(scope, counter(runtimeMode), "accept");
+          assert.isFalse(result.isError);
+          assert.deepStrictEqual(card.genticApp, {
+            action: "publish",
+            name: "Counter",
+            isNew: true,
+          });
+          assert.include(card.prompt ?? "", "Counter");
+          assert.isUndefined(publishedApp(result).alwaysAllowed);
+          const { turnItems } = yield* threads.getThreadRecords(scope.thread.threadId, [
+            "turnItems",
+          ]);
+          assert.deepStrictEqual(
+            turnItems.map(({ type, status }) => [type, status]),
+            [["approval_request", "completed"]],
+          );
+        }
+        const { runtimeRequests } = yield* threads.getThreadRecords(threadId, ["runtimeRequests"]);
+        assert.isEmpty(runtimeRequests);
+      }),
+  );
+
+  it.effect("a refusal, or a turn that ends first, leaves the app unchanged", () =>
+    Effect.gen(function* () {
+      const apps = yield* GenticApps.GenticApps;
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const app = yield* apps.publish({ source: counter("Refused"), approve: allowed });
+      const scope = yield* seedRunningThread(ThreadId.make("thread-refused"), {
+        runtimeMode: "auto",
+      });
+      const args = { ...counter("Changed"), appId: app.id, name: "Renamed" };
+
+      const { card, result } = yield* publishAndAnswer(scope, args, "decline");
+      assert.deepStrictEqual(card.genticApp, {
+        action: "publish",
+        name: "Counter",
+        renamedTo: "Renamed",
+      });
+      assert.isTrue(result.isError);
+      assert.include(JSON.stringify(result.content), "The user declined");
+
+      const before = yield* threads.getThreadEventSequence(scope.thread.threadId);
+      const publishing = yield* callTool("gentic_app_publish", args, scope).pipe(Effect.forkChild);
+      const open = yield* nextApproval(scope.thread.threadId, before);
+      yield* Fiber.interrupt(publishing);
+      const { runtimeRequests } = yield* threads.getThreadRecords(scope.thread.threadId, [
+        "runtimeRequests",
+      ]);
+      assert.strictEqual(
+        runtimeRequests.find(({ id }) => id === open.card.requestId)?.status,
+        "cancelled",
+      );
+
+      const kept = (yield* apps.list()).apps.find(({ id }) => id === app.id);
+      assert.deepStrictEqual(kept, app);
+    }),
+  );
+
+  it.effect("always allowing covers one app, until the user turns it off", () =>
+    Effect.gen(function* () {
+      const apps = yield* GenticApps.GenticApps;
+      const other = yield* apps.publish({ source: counter("Other"), approve: allowed });
+      const scope = yield* seedRunningThread(ThreadId.make("thread-always"), {
+        runtimeMode: "approval-required",
+      });
+      const { result } = yield* publishAndAnswer(scope, counter("One"), "acceptAlways");
+      const app = publishedApp(result);
+      assert.isTrue(app.alwaysAllowed);
+
+      const again = yield* callTool(
+        "gentic_app_publish",
+        { ...counter("Two"), appId: app.id },
+        scope,
+      );
+      assert.strictEqual(publishedApp(again).version, 2);
+      assert.isTrue(publishedApp(again).alwaysAllowed);
+
+      const elsewhere = { ...counter("x"), appId: other.id };
+      assert.isTrue((yield* publishAndAnswer(scope, elsewhere, "decline")).result.isError);
+
+      const off = yield* apps.setAlwaysAllowed({ appId: app.id, alwaysAllowed: false });
+      assert.strictEqual(off.version, 2);
+      const asked = { ...counter("Three"), appId: app.id };
+      assert.isTrue((yield* publishAndAnswer(scope, asked, "decline")).result.isError);
+    }),
+  );
+
+  it.effect("only someone who may change settings can allow an app for good", () =>
+    Effect.gen(function* () {
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const scope = yield* seedRunningThread(ThreadId.make("thread-guest"), {
+        runtimeMode: "auto",
+      });
+      const publishing = yield* callTool("gentic_app_publish", counter("Guest"), scope).pipe(
+        Effect.forkChild,
+      );
+      const { card } = yield* nextApproval(scope.thread.threadId);
+      const refused = yield* threads
+        .dispatch({
+          type: "runtime-request.respond",
+          commandId: CommandId.make("answer:guest"),
+          threadId: scope.thread.threadId,
+          requestId: card.requestId,
+          decision: "acceptAlways",
+        })
+        .pipe(Effect.provideService(CanRememberProjectApproval, false), Effect.flip);
+      assert.include(JSON.stringify(refused), "permission to change settings");
+      yield* Fiber.interrupt(publishing);
+    }),
+  );
+
+  it.effect("a scheduled task, or work it delegates, only publishes always-allowed apps", () =>
+    Effect.gen(function* () {
+      const apps = yield* GenticApps.GenticApps;
+      const app = yield* apps.publish({ source: counter("Nightly"), approve: allowed });
+      const args = { ...counter("Nightly"), appId: app.id };
+      const scheduled = yield* seedRunningThread(ThreadId.make("thread-scheduled"), {
+        runtimeMode: "auto",
+        scheduled: true,
+      });
+      const child = yield* seedRunningThread(ThreadId.make("thread-scheduled-child"), {
+        runtimeMode: "auto",
+        parent: scheduled.thread.threadId,
+      });
+      for (const scope of [scheduled, child]) {
+        const refused = yield* callTool("gentic_app_publish", args, scope);
+        assert.isTrue(refused.isError);
+        assert.include(JSON.stringify(refused.content), "scheduled task");
+      }
+      yield* apps.setAlwaysAllowed({ appId: app.id, alwaysAllowed: true });
+      for (const scope of [scheduled, child]) {
+        assert.isFalse((yield* callTool("gentic_app_publish", args, scope)).isError);
+      }
+    }),
+  );
+
+  it.effect("the always-ask rule asks in Full access and for an always-allowed app", () =>
+    Effect.gen(function* () {
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const scope = yield* seedRunningThread(ThreadId.make("thread-always-ask"));
+      const asking = yield* GenticAppApprovals.requireApproval({
+        approval: { action: "publish", name: "Kept" },
+        alwaysAllowed: true,
+        rule: "always",
+      }).pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+        Effect.forkChild,
+      );
+      const { card } = yield* nextApproval(scope.thread.threadId);
+      assert.deepStrictEqual(
+        card.options?.map(({ decision }) => decision),
+        ["decline", "accept"],
+      );
+      // A client that offers it anyway still allows this once only.
+      yield* threads
+        .dispatch({
+          type: "runtime-request.respond",
+          commandId: CommandId.make("answer:always-ask"),
+          threadId: scope.thread.threadId,
+          requestId: card.requestId,
+          decision: "acceptAlways",
+        })
+        .pipe(Effect.provideService(CanRememberProjectApproval, true));
+      assert.strictEqual(yield* Fiber.join(asking), "allowed");
     }),
   );
 });

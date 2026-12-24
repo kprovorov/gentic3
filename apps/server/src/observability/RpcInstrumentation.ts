@@ -136,6 +136,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.homeWidgetsApplyEdits]: "homeWidgets",
   [WS_METHODS.genticAppsSubscribe]: "genticApps",
   [WS_METHODS.genticAppsOpen]: "genticApps",
+  [WS_METHODS.genticAppsSetAlwaysAllowed]: "genticApps",
   [WS_METHODS.scheduledTasksUpsert]: "scheduledTasks",
   [WS_METHODS.scheduledTasksSetEnabled]: "scheduledTasks",
   [WS_METHODS.scheduledTasksDelete]: "scheduledTasks",
