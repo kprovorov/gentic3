@@ -77,54 +77,28 @@ const client = McpSchema.McpServerClient.of({
   getClient: Effect.die("unused"),
 });
 
-/** A thread whose agent is mid-turn, started by its user unless a schedule or parent is given. */
-const seedRunningThread = Effect.fnUntraced(function* (
+/** A running turn; each one starts a second after the one before it. */
+const seedRun = Effect.fnUntraced(function* (
   id: ThreadId,
-  options: {
-    readonly runtimeMode?: RuntimeMode;
+  run: {
+    readonly ordinal: number;
     readonly providerInstanceId?: ProviderInstanceId;
+    readonly createdBy: "user" | "agent";
     readonly scheduled?: boolean;
-    readonly parent?: ThreadId;
-  } = {},
+  },
 ) {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const providerInstanceId = options.providerInstanceId ?? codex;
-  const runId = RunId.make(`run:${id}`);
-  const rootNodeId = NodeId.make(`node:${id}`);
-  const providerThreadId = ProviderThreadId.make(`provider-thread:${id}`);
-  const userMessageId = MessageId.make(`msg:${id}`);
-  const shell = McpToolAccessTestkit.liveThreadShell(
-    id,
-    options.runtimeMode === undefined ? {} : { runtimeMode: options.runtimeMode },
-  );
+  const { ordinal, providerInstanceId = codex } = run;
+  const runId = RunId.make(`run:${id}:${ordinal}`);
+  const rootNodeId = NodeId.make(`node:${id}:${ordinal}`);
+  const userMessageId = MessageId.make(`msg:${id}:${ordinal}`);
+  const at = DateTime.add(EPOCH, { seconds: ordinal });
   yield* projections.apply({
-    id: EventId.make(`thread:${id}`),
-    type: "thread.created",
-    threadId: id,
-    occurredAt: EPOCH,
-    payload: McpToolAccessTestkit.idleThreadProjection({
-      ...shell,
-      projectId: ProjectId.make("project:gentic-apps-test"),
-      title: "Apps",
-      providerInstanceId,
-      modelSelection: { instanceId: providerInstanceId, model: "test-model" },
-      ...(options.parent === undefined
-        ? {}
-        : {
-            lineage: {
-              rootThreadId: options.parent,
-              parentThreadId: options.parent,
-              relationshipToParent: "subagent" as const,
-            },
-          }),
-    }).thread,
-  });
-  yield* projections.apply({
-    id: EventId.make(`message:${id}`),
+    id: EventId.make(`message:${id}:${ordinal}`),
     type: "message.updated",
     threadId: id,
     runId,
-    occurredAt: EPOCH,
+    occurredAt: at,
     payload: {
       id: userMessageId,
       threadId: id,
@@ -134,11 +108,82 @@ const seedRunningThread = Effect.fnUntraced(function* (
       text: "Make me an app",
       attachments: [],
       streaming: false,
-      createdBy: options.parent === undefined ? "user" : "agent",
+      createdBy: run.createdBy,
       creationSource: "web",
-      ...(options.scheduled === true ? { scheduledTaskId: ScheduledTaskId.make("nightly") } : {}),
-      createdAt: EPOCH,
-      updatedAt: EPOCH,
+      ...(run.scheduled === true ? { scheduledTaskId: ScheduledTaskId.make("nightly") } : {}),
+      createdAt: at,
+      updatedAt: at,
+    },
+  });
+  yield* projections.apply({
+    id: EventId.make(`run:${id}:${ordinal}`),
+    type: "run.updated",
+    threadId: id,
+    runId,
+    occurredAt: at,
+    payload: {
+      id: runId,
+      threadId: id,
+      ordinal,
+      providerInstanceId,
+      modelSelection: { instanceId: providerInstanceId, model: "test-model" },
+      providerThreadId: ProviderThreadId.make(`provider-thread:${id}`),
+      userMessageId,
+      rootNodeId,
+      activeAttemptId: null,
+      status: "running",
+      requestedAt: at,
+      startedAt: at,
+      completedAt: null,
+      checkpointId: null,
+      contextHandoffId: null,
+    },
+  });
+});
+
+/** A thread whose agent is mid-turn, started by its user unless something else is given. */
+const seedRunningThread = Effect.fnUntraced(function* (
+  id: ThreadId,
+  options: {
+    readonly runtimeMode?: RuntimeMode;
+    readonly providerInstanceId?: ProviderInstanceId;
+    readonly scheduled?: boolean;
+    readonly parent?: ThreadId;
+    readonly launchedFrom?: ThreadId;
+  } = {},
+) {
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const providerInstanceId = options.providerInstanceId ?? codex;
+  const providerThreadId = ProviderThreadId.make(`provider-thread:${id}`);
+  const shell = McpToolAccessTestkit.liveThreadShell(
+    id,
+    options.runtimeMode === undefined ? {} : { runtimeMode: options.runtimeMode },
+  );
+  yield* projections.apply({
+    id: EventId.make(`thread:${id}`),
+    type: "thread.created",
+    threadId: id,
+    occurredAt: EPOCH,
+    payload: {
+      ...McpToolAccessTestkit.idleThreadProjection({
+        ...shell,
+        projectId: ProjectId.make("project:gentic-apps-test"),
+        title: "Apps",
+        providerInstanceId,
+        modelSelection: { instanceId: providerInstanceId, model: "test-model" },
+        ...(options.parent === undefined
+          ? {}
+          : {
+              lineage: {
+                rootThreadId: options.parent,
+                parentThreadId: options.parent,
+                relationshipToParent: "subagent" as const,
+              },
+            }),
+      }).thread,
+      ...(options.launchedFrom === undefined
+        ? {}
+        : { launchedFrom: { threadId: options.launchedFrom } }),
     },
   });
   const providerSessionId = ProviderSessionId.make(`provider-session:${id}`);
@@ -187,29 +232,12 @@ const seedRunningThread = Effect.fnUntraced(function* (
       updatedAt: EPOCH,
     },
   });
-  yield* projections.apply({
-    id: EventId.make(`run:${id}`),
-    type: "run.updated",
-    threadId: id,
-    runId,
-    occurredAt: EPOCH,
-    payload: {
-      id: runId,
-      threadId: id,
-      ordinal: 1,
-      providerInstanceId,
-      modelSelection: { instanceId: providerInstanceId, model: "test-model" },
-      providerThreadId,
-      userMessageId,
-      rootNodeId,
-      activeAttemptId: null,
-      status: "running",
-      requestedAt: EPOCH,
-      startedAt: EPOCH,
-      completedAt: null,
-      checkpointId: null,
-      contextHandoffId: null,
-    },
+  yield* seedRun(id, {
+    ordinal: 1,
+    providerInstanceId,
+    createdBy:
+      options.parent === undefined && options.launchedFrom === undefined ? "user" : "agent",
+    scheduled: options.scheduled === true,
   });
   return scopeOf(id, providerInstanceId);
 });
@@ -506,7 +534,7 @@ it.layer(layer)("GenticApps", (it) => {
       }),
   );
 
-  it.effect("a refusal, or a turn that ends first, leaves the app unchanged", () =>
+  it.effect("a refusal, or a call that is cancelled, leaves the app unchanged", () =>
     Effect.gen(function* () {
       const apps = yield* GenticApps.GenticApps;
       const threads = yield* ThreadManagementService.ThreadManagementService;
@@ -595,28 +623,55 @@ it.layer(layer)("GenticApps", (it) => {
     }),
   );
 
-  it.effect("a scheduled task, or work it delegates, only publishes always-allowed apps", () =>
+  it.effect("a scheduled task, or anything it sets off, only publishes always-allowed apps", () =>
     Effect.gen(function* () {
       const apps = yield* GenticApps.GenticApps;
       const app = yield* apps.publish({ source: counter("Nightly"), approve: allowed });
       const args = { ...counter("Nightly"), appId: app.id };
+      const runtimeMode = "auto";
       const scheduled = yield* seedRunningThread(ThreadId.make("thread-scheduled"), {
-        runtimeMode: "auto",
+        runtimeMode,
         scheduled: true,
       });
+      const from = scheduled.thread.threadId;
       const child = yield* seedRunningThread(ThreadId.make("thread-scheduled-child"), {
-        runtimeMode: "auto",
-        parent: scheduled.thread.threadId,
+        runtimeMode,
+        parent: from,
       });
-      for (const scope of [scheduled, child]) {
+      const launched = yield* seedRunningThread(ThreadId.make("thread-scheduled-launched"), {
+        runtimeMode,
+        launchedFrom: from,
+      });
+      // Background work a scheduled turn left running wakes the agent without naming that turn.
+      const woken = yield* seedRunningThread(ThreadId.make("thread-scheduled-woken"), {
+        runtimeMode,
+        scheduled: true,
+      });
+      yield* seedRun(woken.thread.threadId, { ordinal: 2, createdBy: "agent" });
+      const unattended = [scheduled, child, launched, woken];
+      for (const scope of unattended) {
         const refused = yield* callTool("gentic_app_publish", args, scope);
         assert.isTrue(refused.isError);
         assert.include(JSON.stringify(refused.content), "scheduled task");
       }
       yield* apps.setAlwaysAllowed({ appId: app.id, alwaysAllowed: true });
-      for (const scope of [scheduled, child]) {
+      for (const scope of unattended) {
         assert.isFalse((yield* callTool("gentic_app_publish", args, scope)).isError);
       }
+    }),
+  );
+
+  it.effect("work the user started still asks after a schedule runs in the same thread", () =>
+    Effect.gen(function* () {
+      const parent = ThreadId.make("thread-mixed");
+      yield* seedRunningThread(parent, { runtimeMode: "auto" });
+      const child = yield* seedRunningThread(ThreadId.make("thread-mixed-child"), {
+        runtimeMode: "auto",
+        parent,
+      });
+      yield* seedRun(parent, { ordinal: 2, createdBy: "user", scheduled: true });
+      const { result } = yield* publishAndAnswer(child, counter("Mixed"), "accept");
+      assert.isFalse(result.isError);
     }),
   );
 
@@ -627,7 +682,7 @@ it.layer(layer)("GenticApps", (it) => {
       const asking = yield* GenticAppApprovals.requireApproval({
         approval: { action: "publish", name: "Kept" },
         alwaysAllowed: true,
-        rule: "always",
+        rule: "every-time",
       }).pipe(
         Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
         Effect.forkChild,

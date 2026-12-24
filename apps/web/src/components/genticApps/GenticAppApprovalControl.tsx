@@ -1,10 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@gentic/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@gentic/client-runtime/state/runtime";
 import type { EnvironmentId, GenticApp } from "@gentic/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { ShieldCheckIcon, ShieldIcon } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -23,6 +24,7 @@ export function GenticAppApprovalControl({
   readonly app: GenticApp;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const id = useId();
   const command = serverEnvironment.setGenticAppAlwaysAllowed;
   const canChange = useAtomValue(command.permissionAtom(environmentId));
@@ -40,8 +42,7 @@ export function GenticAppApprovalControl({
     });
     setPending(undefined);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt`Couldn't save this.`);
+      setError(errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`Couldn't save this.`);
     }
   };
 

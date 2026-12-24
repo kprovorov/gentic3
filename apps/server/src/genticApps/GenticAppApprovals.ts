@@ -10,6 +10,7 @@ import {
   type ThreadId,
 } from "@gentic/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -26,9 +27,9 @@ const MAX_ORIGIN_HOPS = 50;
 
 /**
  * `stricter-modes` asks unless the thread has full access or the user always allows this app.
- * `always` asks even then, for what can't be undone; the user can't allow it for good.
+ * `every-time` asks even then, for what can't be undone; the user can't allow it for good.
  */
-type GenticAppApprovalRule = "stricter-modes" | "always";
+type GenticAppApprovalRule = "stricter-modes" | "every-time";
 
 /** `always` when the user also chose to stop being asked about this app. */
 export type GenticAppApprovalResult = "allowed" | "always";
@@ -47,40 +48,74 @@ const prompts = {
         : `Publish a new version of the Gentic App "${name}" and rename it "${renamedTo}"?`,
 };
 
-/** Whether nobody started this turn: a scheduled task did, directly or through what it set off. */
-const startedBySchedule = Effect.fn("GenticAppApprovals.startedBySchedule")(function* (
+/** The turn a thread was on when it sent something out, or left work running that later reported. */
+const runAt = Effect.fnUntraced(function* (
   threads: Threads,
-  start: { readonly threadId: ThreadId; readonly runId: RunId },
+  threadId: ThreadId,
+  at: DateTime.Utc,
+  except: RunId,
 ) {
-  let { threadId, runId } = start;
-  for (let hop = 0; hop < MAX_ORIGIN_HOPS; hop += 1) {
-    const { runs } = yield* threads.getThreadRecords(threadId, ["runs"], { runIds: [runId] });
-    const run = runs.find((candidate) => candidate.id === runId);
-    if (run === undefined) return false;
-    const message = (yield* threads.getMessagesById(threadId, [run.userMessageId])).get(
-      run.userMessageId,
+  const { runs } = yield* threads.getThreadRecords(threadId, ["runs"]);
+  return runs
+    .filter(
+      ({ id, startedAt }) =>
+        id !== except && startedAt !== null && DateTime.isLessThanOrEqualTo(startedAt, at),
+    )
+    .reduce<(typeof runs)[number] | undefined>(
+      (latest, run) => (latest === undefined || run.ordinal > latest.ordinal ? run : latest),
+      undefined,
     );
-    if (message?.scheduledTaskId !== undefined) return true;
-    const earlier =
-      run.restartContinuationOfRunId ??
-      message?.notification?.sourceRunId ??
-      message?.delegatedCompletion?.parentRunId;
-    if (earlier !== undefined) {
-      runId = earlier;
-      continue;
-    }
-    if (message?.createdBy === "user") return false;
-    const shell = yield* threads.getThreadShell(threadId);
-    if (shell?.lineage.relationshipToParent !== "subagent") return false;
-    const parentId = shell.lineage.parentThreadId;
-    const parent = parentId === null ? null : yield* threads.getThreadShell(parentId);
-    const parentRunId = parent?.activeRunId ?? parent?.latestRunId ?? null;
-    if (parentId === null || parentRunId === null) return false;
-    threadId = parentId;
-    runId = parentRunId;
-  }
-  return false;
 });
+
+/**
+ * Whether a scheduled task started this turn, directly or through what it set off: restarts, wakes,
+ * delegated work, and threads its agent created or wrote to.
+ */
+const startedBySchedule = Effect.fn("GenticAppApprovals.startedBySchedule")(
+  function* (threads: Threads, start: { readonly threadId: ThreadId; readonly runId: RunId }) {
+    let { threadId, runId } = start;
+    for (let hop = 0; hop < MAX_ORIGIN_HOPS; hop += 1) {
+      const { thread, runs } = yield* threads.getThreadRecords(threadId, ["runs"], {
+        runIds: [runId],
+      });
+      const run = runs.find((candidate) => candidate.id === runId);
+      if (run === undefined) return false;
+      const message = (yield* threads.getMessagesById(threadId, [run.userMessageId])).get(
+        run.userMessageId,
+      );
+      if (message === undefined) return false;
+      if (message.scheduledTaskId !== undefined) return true;
+      const named =
+        run.restartContinuationOfRunId ??
+        run.usageLimitContinuationOfRunId ??
+        message.notification?.sourceRunId ??
+        message.delegatedCompletion?.parentRunId;
+      if (named !== undefined) {
+        runId = named;
+        continue;
+      }
+      if (message.createdBy === "user") return false;
+      const { lineage, launchedFrom } = thread;
+      const creator =
+        lineage.relationshipToParent === "subagent"
+          ? lineage.parentThreadId
+          : launchedFrom?.threadId;
+      const sender: ThreadId =
+        message.senderThreadId ?? (run.ordinal === 1 ? creator : undefined) ?? threadId;
+      const earlier = yield* runAt(threads, sender, message.createdAt, runId);
+      if (earlier === undefined) return false;
+      threadId = sender;
+      runId = earlier.id;
+    }
+    return false;
+  },
+  // The origin can be a deleted thread or on another machine. Asking is the safe answer then.
+  Effect.catch((error) =>
+    Effect.logWarning("Could not trace what started a turn", { error: error.message }).pipe(
+      Effect.as(false),
+    ),
+  ),
+);
 
 /** The answer in a stored event, or `closed` when the turn that asked is over. */
 const answerIn = (
@@ -123,7 +158,7 @@ export const requireApproval = Effect.fn("GenticAppApprovals.requireApproval")(f
   }
   const nothingChanged = `Nothing changed in "${approval.name}".`;
   const allowHint =
-    rule === "always"
+    rule === "every-time"
       ? ""
       : approval.isNew === true
         ? " Ask the user to have you publish it from a thread they are in."
@@ -151,11 +186,7 @@ export const requireApproval = Effect.fn("GenticAppApprovals.requireApproval")(f
       `This needs the user's approval, which can only be asked for during a running turn. ${nothingChanged} Try again in the thread's next turn.${allowHint}`,
     );
   }
-  if (
-    yield* startedBySchedule(threads, { threadId, runId: run.id }).pipe(
-      Effect.mapError(unavailable),
-    )
-  ) {
+  if (yield* startedBySchedule(threads, { threadId, runId: run.id })) {
     return yield* denied(
       `This needs the user's approval, and a scheduled task has nobody to ask. ${nothingChanged}${allowHint}`,
     );
@@ -166,7 +197,7 @@ export const requireApproval = Effect.fn("GenticAppApprovals.requireApproval")(f
   const { id: runId, rootNodeId } = run;
   const options: ReadonlyArray<ProviderApprovalOption> = [
     { decision: "decline", label: "Decline" },
-    ...(rule === "always"
+    ...(rule === "every-time"
       ? []
       : [{ decision: "acceptAlways" as const, label: "Always allow for this app" }]),
     { decision: "accept", label: "Allow once" },
@@ -186,7 +217,7 @@ export const requireApproval = Effect.fn("GenticAppApprovals.requireApproval")(f
         Effect.logWarning("Could not close a Gentic App approval", { error: error.message }),
       ),
     );
-  const answer = yield* Effect.acquireUseRelease(
+  const decision = yield* Effect.acquireUseRelease(
     threads
       .dispatch({
         type: "gentic_app.approval.request",
@@ -210,25 +241,25 @@ export const requireApproval = Effect.fn("GenticAppApprovals.requireApproval")(f
         Stream.map((stored) => answerIn(stored, { requestId, run: { id: runId, rootNodeId } })),
         Stream.filter(Option.isSome),
         Stream.runHead,
-        Effect.map(Option.flatten),
+        Effect.map((head) => Option.getOrElse(Option.flatten(head), () => "closed" as const)),
         Effect.mapError(unavailable),
-        Effect.timeoutOption(ANSWER_TIMEOUT),
+        Effect.timeoutOrElse({
+          duration: ANSWER_TIMEOUT,
+          orElse: () => Effect.succeed("timed-out" as const),
+        }),
       ),
     (_, exit) =>
-      Exit.isSuccess(exit) &&
-      Option.contains(Option.flatten(exit.value), "closed") === false &&
-      Option.isSome(Option.flatten(exit.value))
+      Exit.isSuccess(exit) && exit.value !== "closed" && exit.value !== "timed-out"
         ? Effect.void
         : closeCard,
   );
-  const decision = Option.getOrElse(Option.flatten(answer), () => "timed-out" as const);
   yield* Effect.annotateCurrentSpan({ "gentic_app.approval": decision });
   switch (decision) {
     case "accept":
     case "acceptForSession":
       return "allowed" as const satisfies GenticAppApprovalResult;
     case "acceptAlways":
-      return rule === "always" ? ("allowed" as const) : ("always" as const);
+      return rule === "every-time" ? ("allowed" as const) : ("always" as const);
     case "decline":
     case "cancel":
       return yield* denied(

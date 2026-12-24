@@ -29,7 +29,7 @@ When an agent below **Full access** opens a PR using Gentic's built-in pull requ
 
 ## Gentic Apps below Full access
 
-Below **Full access**, an agent asks before it publishes a Gentic App or a new version of one, whichever provider it runs on. Choose **Always allow for this app** to stop being asked about that app, and turn it off again from the button at the top right of the app's page.
+Below **Full access**, every agent asks before it publishes a Gentic App or a new version of one. Choose **Always allow for this app** to stop being asked about that app, and turn it off again on the app's page. In **Supervised**, some providers also ask before an agent uses any Gentic tool.
 
 A scheduled task can't wait for your answer, so below **Full access** it can only publish to apps you always allow.
 

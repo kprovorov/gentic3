@@ -22,10 +22,10 @@ An app can still cause DNS lookups, and in some browsers bare connection attempt
 
 ## Why the tools ask, not the provider
 
-Publishing changes something the user will open and trust, so outside Full access an agent has to ask first. The provider can't do the asking: Gentic's own tools are pre-approved for Claude, and other providers each decide for themselves. So the tool raises the approval itself, through [`GenticAppApprovals.ts`](../../apps/server/src/genticApps/GenticAppApprovals.ts), and every provider behaves the same. It is a normal pending approval in the calling thread, marked `askedByGentic` so the answer is never sent to a provider that didn't ask.
+Publishing changes something the user will open and trust, so outside Full access an agent has to ask first. The provider can't do the asking: Gentic's own tools are pre-approved for Claude, and other providers each decide for themselves. So the tool raises the approval itself, through [`GenticAppApprovals.ts`](../../apps/server/src/genticApps/GenticAppApprovals.ts), and every provider behaves the same. It is a normal pending approval in the calling thread, marked `askedByGentic` so the answer is never sent to a provider that didn't ask. Where a provider names the tool reliably (Codex), its own prompt for such a tool is skipped so the user isn't asked twice; an ACP agent's tool names are only its own claim, so its prompts stay.
 
 - Any tool that changes an app, its data or its versions goes through this check. Listing, reading source and working on a draft don't. What the user does inside an app never does.
-- "Always allow" is stored on the app and covers publishing and data for that app only. Deleting uses the `always` rule, which asks even in Full access and ignores "always allow".
+- "Always allow" is only the user's to give, so no tool can set it. It is stored on the app and covers publishing and data for that app only. Deleting must use the `every-time` rule, which asks even in Full access and ignores "always allow".
 - Nobody is there to answer a scheduled run, or anything it starts, so it is refused at once unless the app is on "always allow".
 
 ## Why data lives on the server
