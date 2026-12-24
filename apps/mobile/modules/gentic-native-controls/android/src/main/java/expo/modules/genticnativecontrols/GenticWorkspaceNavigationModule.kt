@@ -90,7 +90,9 @@ class GenticWorkspaceNavigationModule : Module() {
       }
       Prop("rail") { view: GenticWorkspaceNavigationView, value: Boolean -> view.rail = value }
       Prop("dark") { view: GenticWorkspaceNavigationView, value: Boolean -> view.dark = value }
-      Prop("textScale") { view: GenticWorkspaceNavigationView, value: Float -> view.textScale = value }
+      Prop("textScale") { view: GenticWorkspaceNavigationView, value: Float ->
+        view.textScale = value
+      }
       Prop("newEnabled") { view: GenticWorkspaceNavigationView, value: Boolean ->
         view.newEnabled = value
       }

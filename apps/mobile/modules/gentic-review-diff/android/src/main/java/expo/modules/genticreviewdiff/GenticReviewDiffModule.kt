@@ -34,8 +34,8 @@ class GenticReviewDiffModule : Module() {
       Prop("selectedRowIdsJson") { view: GenticReviewDiffView, selectedRowIdsJson: String ->
         view.setSelectedRowIdsJson(selectedRowIdsJson)
       }
-      Prop("collapsedCommentIdsJson") { view: GenticReviewDiffView, collapsedCommentIdsJson: String ->
-        view.setCollapsedCommentIdsJson(collapsedCommentIdsJson)
+      Prop("collapsedCommentIdsJson") { view: GenticReviewDiffView, idsJson: String ->
+        view.setCollapsedCommentIdsJson(idsJson)
       }
       Prop("appearanceScheme") { view: GenticReviewDiffView, appearanceScheme: String ->
         view.setAppearanceScheme(appearanceScheme)
@@ -66,15 +66,15 @@ class GenticReviewDiffModule : Module() {
 
       Events(REVIEW_DIFF_EVENTS)
 
-      AsyncFunction("scrollToFile") { view: GenticReviewDiffView, fileId: String, animated: Boolean ->
-        view.scrollToFile(fileId, animated)
+      AsyncFunction("scrollToFile") { view: GenticReviewDiffView, id: String, animated: Boolean ->
+        view.scrollToFile(id, animated)
       }
       AsyncFunction("scrollToTop") { view: GenticReviewDiffView, animated: Boolean ->
         view.scrollToTop(animated)
       }
-      AsyncFunction("setRowsJson") { view: GenticReviewDiffView, rowsJson: String, resetKey: String ->
+      AsyncFunction("setRowsJson") { view: GenticReviewDiffView, rows: String, resetKey: String ->
         view.setContentResetKey(resetKey)
-        view.setRowsJson(rowsJson)
+        view.setRowsJson(rows)
       }
       AsyncFunction("setTokensJson") { view: GenticReviewDiffView, tokensJson: String ->
         view.setTokensJson(tokensJson)
