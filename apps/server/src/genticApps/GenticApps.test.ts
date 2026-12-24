@@ -332,6 +332,7 @@ const serve = (relativeUrl: string) =>
     Effect.flatMap((apps) =>
       apps.serve({ path: relativeUrl.slice(`${GENTIC_APP_ROUTE_PREFIX}/`.length), origin }),
     ),
+    Effect.map((response) => ({ ...response, body: String(response.body) })),
   );
 
 const assertScript = (response: GenticAppResponse) => {
@@ -408,7 +409,22 @@ it.layer(layer)("GenticApps", (it) => {
       assert.isTrue(imports.isError);
       const importMessage = JSON.stringify(imports.content);
       assert.include(importMessage, "App.tsx:1");
-      assert.include(importMessage, "react, react/jsx-runtime, react-dom/client");
+      assert.include(importMessage, "react, gentic/ui, gentic/charts");
+
+      // A browser reports a missing export only once the app is open, as a blank screen.
+      const missing = yield* callTool("gentic_app_publish", {
+        ...counter("x"),
+        files: [
+          {
+            path: "App.tsx",
+            content: `import { useState } from "react";\nimport { Button, Tabs as Views } from "gentic/ui";\nexport default function App() {\n  return <Views><Button>{useState(0)[0]}</Button></Views>;\n}\n`,
+          },
+        ],
+      });
+      assert.isTrue(missing.isError);
+      const missingMessage = JSON.stringify(missing.content);
+      assert.include(missingMessage, "App.tsx:2");
+      assert.match(missingMessage, /no export Tabs.*Button.*Dialog/);
 
       const reserved = yield* callTool("gentic_app_publish", {
         ...counter("x"),
@@ -445,7 +461,7 @@ it.layer(layer)("GenticApps", (it) => {
       const libraries = Object.values(
         JSON.parse(importMap ?? "{}").imports as Record<string, string>,
       );
-      assert.lengthOf(libraries, 3);
+      assert.lengthOf(libraries, 5);
 
       const scripts = [
         `${appDir}__gentic/boot.js`,

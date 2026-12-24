@@ -116,6 +116,9 @@ jobs:
       - name: Check generated HTML preview assets
         run: vp run html-render:generate --check
 
+      - name: Check built Gentic App libraries
+        run: vp run gentic-app-libs:generate --check
+
       - name: Check i18n catalogs
         run: vp run i18n:check
 

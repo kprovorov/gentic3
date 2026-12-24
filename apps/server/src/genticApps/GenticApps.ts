@@ -11,11 +11,13 @@ import {
 } from "@gentic/contracts";
 import {
   GENTIC_APP_BOOT_FILE,
+  GENTIC_APP_FONTS,
   GENTIC_APP_LIBRARIES,
   GENTIC_APP_ROUTE_PREFIX,
   type GenticAppResponse,
   genticAppBootScript,
   genticAppDocumentResponse,
+  genticAppFontResponse,
   genticAppNotFoundResponse,
   genticAppScriptResponse,
   genticAppWrapperResponse,
@@ -36,10 +38,15 @@ import * as Stream from "effect/Stream";
 
 import * as PayloadSigner from "../auth/PayloadSigner.ts";
 import * as ServerConfig from "../config.ts";
-import { rawAsset } from "../rawAsset.ts";
+import { rawAsset, rawAssetBytes } from "../rawAsset.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type { GenticAppApprovalResult } from "./GenticAppApprovals.ts";
-import { buildGenticApp, formatBuildProblems, outputPath } from "./GenticAppBuild.ts";
+import {
+  buildGenticApp,
+  formatBuildProblems,
+  moduleExports,
+  outputPath,
+} from "./GenticAppBuild.ts";
 
 /** With the source size cap, bounds what a looping agent can store; far more than anyone opens. */
 const MAX_APPS = 100;
@@ -92,7 +99,7 @@ export class GenticApps extends Context.Service<
     readonly serve: (input: {
       readonly path: string;
       readonly origin: string;
-    }) => Effect.Effect<GenticAppResponse>;
+    }) => Effect.Effect<GenticAppResponse<string | Uint8Array>>;
   }
 >()("@kprovorov/gentic/genticApps/GenticApps") {}
 
@@ -122,6 +129,19 @@ const make = Effect.gen(function* () {
     Digest.sha256,
     new TextEncoder().encode([...libraries.values()].join("\0")),
   )).slice(0, 16);
+
+  const libraryExports = new Map(
+    Object.entries(GENTIC_APP_LIBRARIES).map(([specifier, file]) => [
+      specifier,
+      moduleExports(libraries.get(file) ?? ""),
+    ]),
+  );
+  const fonts = new Map(
+    Object.keys(GENTIC_APP_FONTS).map((file) => [
+      file,
+      rawAssetBytes(`genticApps/lib/${file.slice("__gentic/".length, -".woff2".length)}.raw.woff2`),
+    ]),
+  );
 
   const requireEnabled = settings.getSettings.pipe(
     Effect.mapError((cause) => fail("Could not read settings.", { cause })),
@@ -280,7 +300,7 @@ const make = Effect.gen(function* () {
     if (size > MAX_SOURCE_BYTES) {
       return yield* fail("The app's files come to over 1 MB. Make it smaller.", { appId });
     }
-    const built = buildGenticApp(source);
+    const built = buildGenticApp({ ...source, libraryExports });
     if (built._tag === "Failed") {
       return yield* fail(`The app did not build:\n${formatBuildProblems(built.problems)}`, {
         appId,
@@ -396,6 +416,8 @@ const make = Effect.gen(function* () {
     if (file === GENTIC_APP_BOOT_FILE) {
       return genticAppScriptResponse(genticAppBootScript(outputPath(manifest.value.entry)), cache);
     }
+    const font = fonts.get(file);
+    if (font !== undefined) return genticAppFontResponse(font, cache);
     if (!SERVED_SCRIPT_PATTERN.test(file)) return notFound;
     const script = yield* fs.readFileString(path.join(dir, "build", file)).pipe(Effect.option);
     return script._tag === "Some" ? genticAppScriptResponse(script.value, cache) : notFound;

@@ -510,16 +510,20 @@ function hasViewportMeta(markup: string): boolean {
   return false;
 }
 
-function bootstrapMarkup(markup: string): string {
+/** Gentic's own theme, light or dark as the browser prefers, until a client sends the user's. */
+export function htmlRenderDefaultThemeCss(): string {
   const dark = htmlRenderTheme(GENTIC_DARK_THEME_COLORS, "dark");
   const light = htmlRenderTheme(GENTIC_LIGHT_THEME_COLORS, "light");
-  const defaultCss = `${rootRule(dark)}@media (prefers-color-scheme: light){${rootRule(light)}}`;
+  return `${rootRule(dark)}@media (prefers-color-scheme: light){${rootRule(light)}}`;
+}
+
+function bootstrapMarkup(markup: string): string {
   return [
     /<meta\s[^<>]*charset/i.test(markup.slice(0, 4096)) ? "" : '<meta charset="utf-8">',
     hasViewportMeta(markup)
       ? ""
       : '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<style id="gentic-theme">${defaultCss}</style>`,
+    `<style id="gentic-theme">${htmlRenderDefaultThemeCss()}</style>`,
     `<style>${baseCss}</style>`,
     `<script>${bootstrap}</script>`,
   ].join("");
