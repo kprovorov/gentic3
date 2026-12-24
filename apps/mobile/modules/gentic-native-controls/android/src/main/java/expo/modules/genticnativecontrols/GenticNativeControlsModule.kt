@@ -49,7 +49,7 @@ class GenticNativeControlsModule : Module() {
 
     AsyncFunction("dpopKeyMatches", GenticDpopKeys::matches)
 
-    AsyncFunction("signDpop") { key: ByteArray, input: ByteArray -> GenticDpopKeys.sign(key, input) }
+    AsyncFunction("signDpop", GenticDpopKeys::sign)
 
     AsyncFunction("decompressText", ::decompressText)
 
