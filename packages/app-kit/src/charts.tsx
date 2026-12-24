@@ -135,9 +135,12 @@ const ticksBetween = (low: number, high: number, height: number) => {
   const { step } = getBounds(height, { low, high }, TICK_SPACE);
   const first = Math.floor(low / step);
   const last = Math.ceil(high / step);
-  return Array.from({ length: last - first + 1 }, (_, index) =>
-    Number(((first + index) * step).toPrecision(12)),
-  );
+  const at = (index: number) => Number((index * step).toPrecision(12));
+  return {
+    low: at(first),
+    high: at(last),
+    ticks: Array.from({ length: last - first + 1 }, (_, index) => at(first + index)),
+  };
 };
 
 /** Draws once. Its `key` holds everything the picture depends on, so a change draws a new one. */
@@ -187,8 +190,8 @@ function AxisChart({
   const present = values.flat().filter((value) => value !== null);
   const low = Math.min(0, ...present);
   const high = Math.max(0, ...present);
-  const ticks = ticksBetween(low, low === high ? 1 : high, height - TOP - LABEL_HEIGHT);
-  const tickLabels = ticks.map(format);
+  const scale = ticksBetween(low, low === high ? 1 : high, height - TOP - LABEL_HEIGHT);
+  const tickLabels = scale.ticks.map(format);
 
   // A line runs edge to edge, with its points on the edges; a bar stands in the middle of its step.
   const line = kind === "line";
@@ -225,7 +228,7 @@ function AxisChart({
         axisY: {
           offset: left,
           type: FixedScaleAxis,
-          ticks,
+          ...scale,
           labelTransform: (value) => format(Number(value)),
         },
         ...(line ? { lineSmooth: false, fullWidth: true } : { seriesBarDistance: barWidth + 2 }),

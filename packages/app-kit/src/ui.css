@@ -298,32 +298,25 @@
     width: min(28rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
-    overflow: hidden;
+    overflow: auto;
     border: 1px solid var(--border);
     border-radius: calc(var(--radius) + 8px);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
 
-    &[open] {
-      display: flex;
-    }
-
     &::backdrop {
       background: rgb(0 0 0 / 40%);
     }
   }
 
-  /* The body scrolls, not the dialog: a press on the dialog itself is one on the backdrop. */
+  /* The dialog scrolls, not this: browsers would focus a box that scrolls before the first field. */
   .gentic-dialog-body {
     position: relative;
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: 1rem;
-    min-width: 0;
     padding: 1.25rem;
-    overflow: auto;
     overflow-wrap: anywhere;
 
     > .gentic-heading {
