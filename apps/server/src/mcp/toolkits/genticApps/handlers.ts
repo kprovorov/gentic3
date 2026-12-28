@@ -6,8 +6,9 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { GenticAppToolkit } from "./tools.ts";
 
-const NEXT =
-  "Published. The user opens it from its card in this thread. An app already open reloads to this version by itself, or offers a reload if the user has been using it.";
+const OPENING =
+  "The user opens it from its card in this thread. An app already open reloads to this version by itself, or offers a reload if the user has been using it.";
+const NEXT = `Published. ${OPENING}`;
 
 const keptDraft = (version: number) =>
   ` Your draft changed while the user was deciding, so those later edits are not published. They are still in your draft, which now starts from version ${version}: pass baseVersion ${version} to publish or keep editing it.`;
@@ -73,6 +74,43 @@ export const layer = McpToolAccess.toLayer(GenticAppToolkit, {
         .read({ appId, paths, draftOwner: draft === true ? draftOwner(scope) : undefined })
         .pipe(Effect.mapError(toFailure));
     }),
+  ),
+  gentic_app_versions: McpToolAccess.reads(({ appId }) =>
+    GenticApps.GenticApps.pipe(
+      Effect.flatMap((apps) => apps.versions(appId)),
+      Effect.mapError(toFailure),
+    ),
+  ),
+  gentic_app_restore: McpToolAccess.writes(
+    ({ appId, version, baseVersion }) =>
+      Effect.gen(function* () {
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const apps = yield* GenticApps.GenticApps;
+        const genticApp = yield* apps
+          .restore({
+            appId,
+            version,
+            baseVersion,
+            threadId: scope.thread?.threadId,
+            approve: ({ stored, name }) =>
+              requireApproval({
+                approval: {
+                  action: "restore",
+                  name: stored.name,
+                  version,
+                  ...(stored.name === name ? {} : { renamedTo: name }),
+                },
+                alwaysAllowed: stored.alwaysAllowed === true,
+                rule: "stricter-modes",
+              }),
+          })
+          .pipe(Effect.mapError(toFailure));
+        return {
+          genticApp,
+          next: `Restored version ${version} as version ${genticApp.version}. ${OPENING}`,
+        };
+      }),
+    { linkedCallers },
   ),
   gentic_app_list: McpToolAccess.reads(() =>
     GenticApps.GenticApps.pipe(

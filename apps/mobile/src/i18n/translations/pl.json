@@ -4390,6 +4390,8 @@
   "cd0fd292769f4198": "Plik hooka",
   "86fd5e56fce46f08": "Skonfigurowany hook",
   "626d081c129e66ac": "Zatwierdzanie Gentic App",
+  "0e1d39161f514e64": ["Przywrócić wersję ", ["version"], " Gentic App „", ["name"], "”?"],
+  "cc9a7779dbaae919": ["Przywrócić wersję ", ["version"], " Gentic App „", ["name"], "” i zmienić jej nazwę na „", ["renamedTo"], "”?"],
   "577d7d720ec6a2ec": ["Opublikować nową Gentic App „", ["name"], "”?"],
   "2ff8b6839434e871": ["Opublikować nową wersję Gentic App „", ["name"], "”?"],
   "66deaec64734994c": ["Opublikować nową wersję Gentic App „", ["name"], "” i zmienić jej nazwę na „", ["renamedTo"], "”?"],
@@ -8201,6 +8203,14 @@
   "2b1c43c426da245a": [["count", "plural", { "one": ["Wyświetlono listę Gentic Apps ", ["count"], " raz"], "few": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "many": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "other": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"] }]],
   "c433ba13a81ea19e": [
     ["count", "plural", { "one": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " raz"], "few": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "many": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "other": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"] }]
+  ],
+  "0e2a2eb2bf4cbd47": [["count", "plural", { "one": ["Wyświetlono wersje Gentic App ", ["count"], " raz"], "few": ["Wyświetlono wersje Gentic App ", ["count"], " razy"], "many": ["Wyświetlono wersje Gentic App ", ["count"], " razy"], "other": ["Wyświetlono wersje Gentic App ", ["count"], " razy"] }]],
+  "902cc4d618b10078": [
+    ["count", "plural", { "one": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " raz"], "few": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"], "many": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"], "other": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"] }]
+  ],
+  "fb2f68e801a58817": [["count", "plural", { "one": ["Przywrócono wersję Gentic App ", ["count"], " raz"], "few": ["Przywrócono wersje Gentic App ", ["count"], " razy"], "many": ["Przywrócono wersje Gentic App ", ["count"], " razy"], "other": ["Przywrócono wersje Gentic App ", ["count"], " razy"] }]],
+  "5472335360409891": [
+    ["count", "plural", { "one": ["Próbowano przywrócić wersję Gentic App ", ["count"], " raz"], "few": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"], "many": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"], "other": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"] }]
   ],
   "08021c171417a26b": [
     ["count", "plural", { "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"] }]

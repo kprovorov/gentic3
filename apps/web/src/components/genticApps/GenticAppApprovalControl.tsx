@@ -51,7 +51,9 @@ export function GenticAppApprovalControl({
     <Popover modal>
       <PopoverTrigger render={<Button variant="ghost" size="sm" />}>
         {alwaysAllowed ? <ShieldCheckIcon aria-hidden /> : <ShieldIcon aria-hidden />}
-        {alwaysAllowed ? <T>Agents always allowed</T> : <T>Agents ask first</T>}
+        <span className="max-sm:sr-only">
+          {alwaysAllowed ? <T>Agents always allowed</T> : <T>Agents ask first</T>}
+        </span>
       </PopoverTrigger>
       <PopoverPopup align="end" width="md" aria-label={gt`Agent access to this app`}>
         <div className="flex items-start justify-between gap-4 text-sm">

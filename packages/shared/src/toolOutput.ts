@@ -19,7 +19,7 @@ import { resolveGenticMcpToolId } from "./genticMcpToolPresentation.ts";
 
 export const SEND_TO_USER_TOOL_NAME = "send_to_user";
 const HOME_WIDGET_SET_TOOL_NAME = "gentic_widget_set";
-const GENTIC_APP_PUBLISH_TOOL_NAME = "gentic_app_publish";
+const GENTIC_APP_PUBLISHING_TOOL_NAMES = new Set(["gentic_app_publish", "gentic_app_restore"]);
 // 4,000 UTF-16 units stay inside MAX_PARSED_BYTES even as 3-byte characters.
 export const SEND_TO_USER_MAX_LENGTH = 4_000;
 
@@ -72,7 +72,7 @@ interface CompactToolOutput {
   genticApp?: GenticAppReference;
 }
 
-/** The app `gentic_app_publish` saved, as its thread card shows it. */
+/** The app an agent published or restored, as its thread card shows it. */
 export interface GenticAppReference {
   readonly id: string;
   readonly name: string;
@@ -523,14 +523,14 @@ export function homeWidgetIdFromToolItem(item: {
   return output?.isError ? undefined : output?.homeWidgetId;
 }
 
-/** The app `gentic_app_publish` saved, which clients show as a card that opens it. */
+/** The app an agent published or restored, which clients show as a card that opens it. */
 export function genticAppFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
 }): GenticAppReference | undefined {
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
-    resolveGenticMcpToolId(item.toolName) !== GENTIC_APP_PUBLISH_TOOL_NAME
+    !GENTIC_APP_PUBLISHING_TOOL_NAMES.has(resolveGenticMcpToolId(item.toolName) ?? "")
   ) {
     return undefined;
   }

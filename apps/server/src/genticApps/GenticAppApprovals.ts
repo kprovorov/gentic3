@@ -46,6 +46,10 @@ const prompts = {
       : renamedTo === undefined
         ? `Publish a new version of the Gentic App "${name}"?`
         : `Publish a new version of the Gentic App "${name}" and rename it "${renamedTo}"?`,
+  restore: ({ name, version, renamedTo }: GenticAppApproval) =>
+    renamedTo === undefined
+      ? `Restore version ${version} of the Gentic App "${name}"?`
+      : `Restore version ${version} of the Gentic App "${name}" and rename it "${renamedTo}"?`,
 };
 
 /** The turn a thread was on when it sent something out, or left work running that later reported. */

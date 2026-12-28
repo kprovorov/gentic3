@@ -328,8 +328,15 @@ export function genticAppApprovalQuestion(
   fallback: string | undefined,
   resolve: M = mSource,
 ): string | undefined {
+  const { name, renamedTo, version } = approval;
+  if (approval.action === "restore" && version !== undefined) {
+    return renamedTo === undefined
+      ? resolve(msg`Restore version ${{ version }} of the Gentic App "${{ name }}"?`)
+      : resolve(
+          msg`Restore version ${{ version }} of the Gentic App "${{ name }}" and rename it "${{ renamedTo }}"?`,
+        );
+  }
   if (approval.action !== "publish") return fallback;
-  const { name, renamedTo } = approval;
   if (approval.isNew === true) return resolve(msg`Publish a new Gentic App, "${{ name }}"?`);
   return renamedTo === undefined
     ? resolve(msg`Publish a new version of the Gentic App "${{ name }}"?`)

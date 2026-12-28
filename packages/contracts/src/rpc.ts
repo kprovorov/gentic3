@@ -512,7 +512,10 @@ import {
   GenticAppListResult,
   GenticAppOpenInput,
   GenticAppOpenResult,
+  GenticAppRestoreInput,
   GenticAppSetAlwaysAllowedInput,
+  GenticAppVersionsInput,
+  GenticAppVersionsResult,
 } from "./genticApp.ts";
 import {
   SecretRequestAnswerInput,
@@ -736,6 +739,8 @@ export const WS_METHODS = {
   genticAppsSubscribe: "genticApps.subscribe",
   genticAppsOpen: "genticApps.open",
   genticAppsSetAlwaysAllowed: "genticApps.setAlwaysAllowed",
+  genticAppsVersions: "genticApps.versions",
+  genticAppsRestore: "genticApps.restore",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2767,6 +2772,18 @@ const WsGenticAppsSetAlwaysAllowedRpc = Rpc.make(WS_METHODS.genticAppsSetAlwaysA
   error: Schema.Union([GenticAppError, EnvironmentAuthorizationError]),
 });
 
+const WsGenticAppsVersionsRpc = Rpc.make(WS_METHODS.genticAppsVersions, {
+  payload: GenticAppVersionsInput,
+  success: GenticAppVersionsResult,
+  error: Schema.Union([GenticAppError, EnvironmentAuthorizationError]),
+});
+
+const WsGenticAppsRestoreRpc = Rpc.make(WS_METHODS.genticAppsRestore, {
+  payload: GenticAppRestoreInput,
+  success: GenticApp,
+  error: Schema.Union([GenticAppError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2935,6 +2952,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsGenticAppsSubscribeRpc,
   WsGenticAppsOpenRpc,
   WsGenticAppsSetAlwaysAllowedRpc,
+  WsGenticAppsVersionsRpc,
+  WsGenticAppsRestoreRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

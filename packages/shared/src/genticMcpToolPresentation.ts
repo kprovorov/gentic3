@@ -64,6 +64,8 @@ export type GenticMcpToolSummaryAction =
   | "app-publish"
   | "app-read"
   | "app-list"
+  | "app-versions"
+  | "app-restore"
   | "mcp-server-list"
   | "mcp-server-update"
   | "mcp-server-remove"
@@ -493,6 +495,11 @@ const GENTIC_MCP_TOOL_DEFINITIONS = {
   gentic_app_read: tool(["Read", "Reading", "Read", "a Gentic App"], "app-read"),
   gentic_app_publish: tool(["Publish", "Publishing", "Published", "a Gentic App"], "app-publish"),
   gentic_app_list: tool(["List", "Listing", "Listed", "Gentic Apps"], "app-list"),
+  gentic_app_versions: tool(["List", "Listing", "Listed", "Gentic App versions"], "app-versions"),
+  gentic_app_restore: tool(
+    ["Restore", "Restoring", "Restored", "a Gentic App version"],
+    "app-restore",
+  ),
   gentic_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),
   gentic_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],
