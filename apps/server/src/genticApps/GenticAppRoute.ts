@@ -21,11 +21,15 @@ export const layer = HttpRouter.add(
           : "",
       origin: Option.isSome(url) ? url.value.origin : "",
     });
-    return HttpServerResponse.text(request.method === "HEAD" ? "" : served.body, {
+    const options = {
       status: served.status,
       headers: served.headers,
       contentType: served.headers["content-type"],
-    });
+    };
+    const body = request.method === "HEAD" ? "" : served.body;
+    return typeof body === "string"
+      ? HttpServerResponse.text(body, options)
+      : HttpServerResponse.uint8Array(body, options);
   }),
   // The path carries a bearer token; spans and request logs record it as REDACTED.
   { redactedParams: ["*"] },

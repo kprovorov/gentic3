@@ -1,9 +1,40 @@
-import { GENTIC_APP_ERROR_MESSAGE, GENTIC_APP_SANDBOX } from "@gentic/shared/genticAppSandbox";
-import { T } from "gt-react";
+import { readGenticAppMessage } from "@gentic/client-runtime/gentic-app-messages";
+import {
+  GENTIC_APP_SANDBOX,
+  type GenticAppContext,
+  genticAppContextMessage,
+} from "@gentic/shared/genticAppSandbox";
+import { T, useLocale } from "gt-react";
 import { RotateCwIcon, TriangleAlertIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { DEFAULT_CODE_FONT_STACK, DEFAULT_SANS_FONT_STACK } from "~/appearanceFonts";
+import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
+import { useClientSettings } from "~/hooks/useSettings";
 import { Button } from "../ui/button";
+
+// The server serves apps the font these name first where the system has none better.
+const APP_FONTS = { sans: DEFAULT_SANS_FONT_STACK, mono: DEFAULT_CODE_FONT_STACK };
+
+function useGenticAppContext(): GenticAppContext {
+  const locale = useLocale();
+  const fontSize = useClientSettings((settings) => settings.fontSizeInterface);
+  const theme = useHtmlRenderTheme(APP_FONTS);
+  return {
+    locale,
+    theme: { ...theme, variables: { ...theme.variables, "--font-size-root": `${fontSize}px` } },
+  };
+}
+
+/** The app's own frame, inside the wrapper page. Reading a cross-origin index with no frame throws. */
+const appWindow = (frame: HTMLIFrameElement | null) => {
+  const wrapper = frame?.contentWindow;
+  return wrapper && wrapper.length > 0 ? wrapper[0] : undefined;
+};
+
+// An opaque origin cannot be named, but the wrapper lets only the app's own pages load there.
+const postContext = (frame: HTMLIFrameElement | null, context: GenticAppContext) =>
+  appWindow(frame)?.postMessage(genticAppContextMessage(context), "*");
 
 /**
  * Runs a Gentic App. The frame loads a Gentic-owned wrapper page that holds the app in its own
@@ -18,22 +49,23 @@ export function GenticAppFrame(props: {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [failure, setFailure] = useState<string>();
 
-  // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- listens for the app frame's failure messages and stops on cleanup
+  const context = useGenticAppContext();
+  const onMessage = useEffectEvent((event: MessageEvent<unknown>) => {
+    const app = appWindow(frameRef.current);
+    if (app === undefined || event.source !== app) return;
+    const message = readGenticAppMessage(event.data);
+    if (message?.type === "ready") postContext(frameRef.current, context);
+    if (message?.type === "error") setFailure((current) => current ?? message.message);
+  });
+  // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- listens for the app frame's messages and stops on cleanup
   useEffect(() => {
-    const onMessage = (event: MessageEvent<unknown>) => {
-      const app = frameRef.current?.contentWindow?.frames[0];
-      if (app === undefined || event.source !== app) return;
-      const data = event.data;
-      if (typeof data !== "object" || data === null) return;
-      const { type, message } = data as { type?: unknown; message?: unknown };
-      if (type !== GENTIC_APP_ERROR_MESSAGE) return;
-      setFailure(
-        (current) => current ?? (typeof message === "string" ? message.slice(0, 2000) : ""),
-      );
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    const listener = (event: MessageEvent<unknown>) => onMessage(event);
+    window.addEventListener("message", listener);
+    return () => window.removeEventListener("message", listener);
   }, []);
+
+  // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- tells the running app, in its own frame, about a new theme or language
+  useEffect(() => postContext(frameRef.current, context), [context]);
 
   return (
     <div className="relative min-h-0 flex-1 bg-background">
@@ -44,6 +76,7 @@ export function GenticAppFrame(props: {
         sandbox={GENTIC_APP_SANDBOX}
         referrerPolicy="no-referrer"
         allow=""
+        style={{ colorScheme: context.theme.appearance }}
         className="block size-full border-0"
       />
       {failure === undefined ? null : (

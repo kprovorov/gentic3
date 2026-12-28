@@ -1823,6 +1823,19 @@ importers:
         specifier: 1.9.0
         version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
+  packages/app-kit:
+    dependencies:
+      chartist:
+        specifier: 2.4.0
+        version: 2.4.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.0
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+
   packages/audio-cpp:
     devDependencies:
       '@types/node':
@@ -9961,6 +9974,10 @@ packages:
 
   character-reference-invalid@2.0.1:
     resolution: {integrity: sha512-iBZ4F4wRbyORVsu0jPV7gXkOsGYjGHPmAyv+HiHG8gi5PtC9KI2j1+v8/tlibRvjoWX027ypmG/n0HtO5t7unw==}
+
+  chartist@2.4.0:
+    resolution: {integrity: sha512-XC+exwQzdk3gyRyEf1nUZqfikQ89GpTDr8SvgybbtluWwwW/CwO9L4Q1jfquqCMut+I2Y40tJc/POu35xAV6ug==}
+    engines: {node: '>=14'}
 
   chevrotain@13.2.0:
     resolution: {integrity: sha512-GTouk5YzgBxlTPCaDn5q0q2EJKkrYmnPF+HmF8v0Qo4r3iyPG7HJivkN1wthCXZcm3sIcZFpGTRovLPNdJNRCA==}
@@ -22541,6 +22558,8 @@ snapshots:
   character-entities@2.0.2: {}
 
   character-reference-invalid@2.0.1: {}
+
+  chartist@2.4.0: {}
 
   chevrotain@13.2.0:
     dependencies:

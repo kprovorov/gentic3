@@ -1,0 +1,482 @@
+/* Colors, fonts and base text styles come from the app's document (genticAppSandbox.ts). */
+@layer gentic {
+  .gentic-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .gentic-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .gentic-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .gentic-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .gentic-grid {
+    display: grid;
+  }
+
+  .gentic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 2px);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .gentic-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  h1.gentic-heading {
+    font-size: 1.375rem;
+    letter-spacing: -0.01em;
+  }
+
+  h3.gentic-heading,
+  h4.gentic-heading {
+    font-size: 0.875rem;
+  }
+
+  .gentic-text {
+    margin: 0;
+
+    &[data-size="sm"] {
+      font-size: 0.75rem;
+    }
+
+    &[data-size="lg"] {
+      font-size: 1rem;
+    }
+
+    &[data-size="xl"] {
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &[data-tone="muted"] {
+      color: var(--muted-foreground);
+    }
+
+    &[data-tone="success"] {
+      color: var(--success-foreground);
+    }
+
+    &[data-tone="warning"] {
+      color: var(--warning-foreground);
+    }
+
+    &[data-tone="danger"] {
+      color: var(--destructive-foreground);
+    }
+  }
+
+  .gentic-button,
+  .gentic-control,
+  .gentic-checkbox > input {
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.64;
+      cursor: not-allowed;
+    }
+  }
+
+  .gentic-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &[data-size="sm"] {
+      min-height: 1.75rem;
+      padding: 0 0.625rem;
+      font-size: 0.75rem;
+    }
+
+    &[data-size="icon"] {
+      width: 2rem;
+      padding: 0;
+    }
+
+    &[data-variant="primary"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    &[data-variant="danger"] {
+      background: var(--destructive);
+      color: #fff;
+    }
+
+    &[data-variant="secondary"] {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+    }
+
+    &[data-variant="outline"] {
+      border-color: var(--input);
+    }
+
+    &:is([data-variant="primary"], [data-variant="danger"], [data-variant="secondary"]):hover:not(
+        :disabled
+      ) {
+      filter: brightness(1.08);
+    }
+
+    &:is([data-variant="outline"], [data-variant="ghost"]):hover:not(:disabled) {
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    }
+  }
+
+  .gentic-field {
+    display: flex;
+    flex: 1 1 10rem;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+
+    > label {
+      font-weight: 500;
+    }
+  }
+
+  /* A column stretches its children; a button keeps its own width. */
+  .gentic-page > .gentic-button,
+  .gentic-stack > .gentic-button,
+  .gentic-card > .gentic-button,
+  .gentic-dialog-body > .gentic-button {
+    align-self: flex-start;
+  }
+
+  /* A field stacked in a column keeps its own height. */
+  .gentic-stack > .gentic-field,
+  .gentic-card > .gentic-field,
+  .gentic-page > .gentic-field,
+  .gentic-dialog-body > .gentic-field {
+    flex: none;
+  }
+
+  .gentic-control {
+    width: 100%;
+    min-width: 0;
+    min-height: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.6875rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+
+    &::placeholder {
+      color: var(--muted-foreground);
+      opacity: 1;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--destructive);
+    }
+  }
+
+  textarea.gentic-control {
+    padding-block: 0.375rem;
+    resize: vertical;
+  }
+
+  .gentic-select {
+    position: relative;
+    display: block;
+
+    > select {
+      appearance: none;
+      padding-inline-end: 2rem;
+      text-overflow: ellipsis;
+    }
+
+    > select > option {
+      background: var(--popover);
+      color: var(--popover-foreground);
+    }
+
+    &::after {
+      position: absolute;
+      inset-inline-end: 0.875rem;
+      top: calc(50% - 0.3rem);
+      width: 0.375rem;
+      height: 0.375rem;
+      border: solid var(--muted-foreground);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+      pointer-events: none;
+      content: "";
+    }
+  }
+
+  .gentic-checkbox {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    min-width: 0;
+    cursor: pointer;
+
+    > input {
+      display: grid;
+      flex-shrink: 0;
+      place-content: center;
+      width: 1rem;
+      height: 1rem;
+      margin: 0.15rem 0 0;
+      border: 1px solid var(--muted-foreground);
+      border-radius: 0.25rem;
+      appearance: none;
+      background: var(--background);
+      cursor: inherit;
+
+      &:checked {
+        border-color: var(--primary);
+        background: var(--primary);
+      }
+
+      &:checked::before {
+        width: 0.3rem;
+        height: 0.55rem;
+        border: solid var(--primary-foreground);
+        border-width: 0 2px 2px 0;
+        transform: translateY(-1px) rotate(45deg);
+        content: "";
+      }
+    }
+  }
+
+  .gentic-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 8px);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+
+    &::backdrop {
+      background: rgb(0 0 0 / 40%);
+    }
+  }
+
+  /* The dialog scrolls, not this: browsers would focus a box that scrolls before the first field. */
+  .gentic-dialog-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+    overflow-wrap: anywhere;
+
+    > .gentic-heading {
+      padding-inline-end: 2rem;
+    }
+  }
+
+  .gentic-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .gentic-dialog-close {
+    position: absolute;
+    inset-block-start: 0.875rem;
+    inset-inline-end: 0.875rem;
+  }
+
+  .gentic-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gentic-list-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+
+    & + & {
+      border-top: 1px solid var(--border);
+    }
+  }
+
+  .gentic-list-item-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .gentic-list-item-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .gentic-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .gentic-progress-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+
+    > :first-child {
+      font-weight: 500;
+    }
+
+    > :last-child:not(:first-child) {
+      color: var(--muted-foreground);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .gentic-progress-track {
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+
+    > div {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+    }
+
+    &[data-tone="success"] > div {
+      background: var(--success);
+    }
+
+    &[data-tone="warning"] > div {
+      background: var(--warning);
+    }
+
+    &[data-tone="danger"] > div {
+      background: var(--destructive);
+    }
+  }
+
+  .gentic-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    text-wrap: balance;
+
+    > .gentic-button {
+      margin-top: 0.5rem;
+    }
+  }
+
+  .gentic-empty-icon {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .gentic-empty-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  /* Fingers need 44px, and iOS zooms into a field whose text is under 16px. */
+  @media (pointer: coarse) {
+    .gentic-button,
+    .gentic-button[data-size="sm"],
+    .gentic-control {
+      min-height: 2.75rem;
+    }
+
+    .gentic-button[data-size="icon"] {
+      width: 2.75rem;
+    }
+
+    .gentic-control {
+      font-size: max(1rem, 16px);
+    }
+
+    .gentic-checkbox {
+      padding-block: 0.625rem;
+    }
+
+    .gentic-dialog-close {
+      inset-block-start: 0.5rem;
+      inset-inline-end: 0.5rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .gentic-checkbox > input {
+      appearance: auto;
+    }
+
+    .gentic-progress-track {
+      border: 1px solid;
+
+      > div {
+        background: Highlight;
+        forced-color-adjust: none;
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@gentic/app-kit",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ui": "./src/ui.tsx",
+    "./charts": "./src/charts.tsx"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "chartist": "2.4.0",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  }
+}

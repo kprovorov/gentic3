@@ -32,4 +32,13 @@ Publishing changes something the user will open and trust, so outside Full acces
 
 Apps belong to the environment (environment ID plus app ID), not to a thread, project or client. Source, builds and versions are files under the server's state directory, so any client that can reach the environment, local, remote or through a tunnel, opens the same app, and deleting the thread that made it leaves it in place. The opaque origin has no storage of its own, so apps can't keep data between loads yet; when they do, it has to live on the server too.
 
-Apps import React from an import map pointing at libraries bundled into the server (built by [`build-gentic-app-libs.ts`](../../apps/server/scripts/build-gentic-app-libs.ts)), so they load offline and the server never runs a bundler: each file is transpiled on its own with Sucrase and imports are checked against a short allow list.
+Apps import from an import map pointing at libraries bundled into the server (built by [`build-gentic-app-libs.ts`](../../apps/server/scripts/build-gentic-app-libs.ts)), so they load offline and the server never runs a bundler: each file is transpiled on its own with Sucrase and imports are checked against a short allow list. The built files are committed; rerun `vp run gentic-app-libs:generate` after changing [`packages/app-kit`](../../packages/app-kit) or a library's version, or CI fails.
+
+## How an app looks like Gentic
+
+`gentic/ui` and `gentic/charts` are [`packages/app-kit`](../../packages/app-kit). Only an app's own frame may load them: the kit is not a dependency of any client, and Gentic's own components are not in it, because those need Tailwind, Base UI and the page they were made for. It is plain React DOM with no knowledge of which client shows the app, so a mobile WebView can use it as is.
+
+- **Theme and language come by message.** An opaque origin can't read the page around it, so the app says it is ready and the Gentic page answers with the theme's CSS variables and the locale, and again on every change. An app waits for that answer before it renders, so it never flashes the wrong theme, but only briefly: a client that doesn't answer still gets a working app in the default theme. The app takes messages only from the Gentic page, and the Gentic page only from the app's inner frame. The app can read everything in the message, so nothing private may go in it.
+- **Everything Gentic styles is in `@layer gentic`.** Any unlayered CSS an app writes wins without specificity fights. Keep new kit and document styles in the layer.
+- **Fonts are served from the app's own directory,** not the shared library one, because that is what `font-src` already allows.
+- **Chartist draws the charts** because it is small and draws SVG: theme variables recolor it without a redraw. It has no keyboard, screen reader or tooltip support, so the kit adds those; a replacement must keep them.

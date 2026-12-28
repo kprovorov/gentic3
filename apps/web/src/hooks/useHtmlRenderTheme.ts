@@ -32,7 +32,7 @@ function resolveActiveThemeColors(
     : (getThemeColorsForMode(definition, appearance) ?? definition.colors);
 }
 
-export function useHtmlRenderTheme() {
+export function useHtmlRenderTheme(defaultFonts = HTML_RENDER_DEFAULT_FONTS) {
   const { theme, resolvedTheme, themeHalves } = useTheme();
   // Custom and published palettes can be edited in place, under an unchanged preference.
   const colors = useSyncExternalStore(
@@ -48,8 +48,8 @@ export function useHtmlRenderTheme() {
     ) as typeof colors,
     resolvedTheme,
     {
-      sans: appearanceFontStack(sans, HTML_RENDER_DEFAULT_FONTS.sans),
-      mono: appearanceFontStack(mono, HTML_RENDER_DEFAULT_FONTS.mono),
+      sans: appearanceFontStack(sans, defaultFonts.sans),
+      mono: appearanceFontStack(mono, defaultFonts.mono),
     },
   );
 }
