@@ -1478,6 +1478,8 @@
   "cd0fd292769f4198": "Plik hooka",
   "86fd5e56fce46f08": "Skonfigurowany hook",
   "626d081c129e66ac": "Zatwierdzanie Gentic App",
+  "0e1d39161f514e64": ["Przywrócić wersję ", ["version"], " Gentic App „", ["name"], "”?"],
+  "cc9a7779dbaae919": ["Przywrócić wersję ", ["version"], " Gentic App „", ["name"], "” i zmienić jej nazwę na „", ["renamedTo"], "”?"],
   "577d7d720ec6a2ec": ["Opublikować nową Gentic App „", ["name"], "”?"],
   "2ff8b6839434e871": ["Opublikować nową wersję Gentic App „", ["name"], "”?"],
   "66deaec64734994c": ["Opublikować nową wersję Gentic App „", ["name"], "” i zmienić jej nazwę na „", ["renamedTo"], "”?"],
@@ -7521,6 +7523,8 @@
   "8dde65fb15633837": "Otwieranie tego w przeglądarce środowiska, która ma dostęp do jego sieci",
   "a7cc5ea7388fc0bd": "Sprawdzanie proxy i zapory sieciowej",
   "c8e5d8e9e51be6fb": "Przeładuj",
+  "b6579076a5d41923": "Opcje aplikacji",
+  "f52a93c7232fdd60": "Wersje",
   "21bf92c538c21ac9": "Gentic App",
   "6f32fd65367f7e18": "Ścieżka nawigacji Gentic App",
   "a03febb766cf2178": "Gentic Apps są wyłączone",
@@ -9247,6 +9251,9 @@
   "dbe99ef5d6f0cbc0": "Proces",
   "ae6be3b731a97a6c": "Czas CPU",
   "4842a70a611cde2a": "Bieżące",
+  "0f34f5797934f400": "Data nie została zapisana",
+  "60f1718c8688aa3b": ["Przywrócono z wersji ", { "i": 1, "v": "v" }],
+  "5c0500e993382bea": ["Z wątku", " ", { "t": "InlineButton", "i": 1, "c": { "i": 2, "v": "v" } }],
   "7e09fc7d5ec8c2b1": "Średnia",
   "f43cf926f684788a": "Szczyt",
   "7a0e38a775cd4e6d": "Maks. pamięć",
@@ -11829,6 +11836,13 @@
   "ee0876322be3033e": "Ten serwer nie ma aplikacji z tym linkiem.",
   "58c874414ce5d01c": "Nie udało się otworzyć aplikacji",
   "52898b5e8e075953": "Zaktualizowano, załaduj ponownie",
+  "e577fca2ff96c456": ["Wersja ", ["from"], " wróciła jako wersja ", ["as"]],
+  "59efb0f7cd82e0cd": ["Nie udało się przywrócić wersji ", ["version"]],
+  "eca8de96bc4d9870": ["Przywróć wersję ", ["version"]],
+  "ab0d319b862e9b32": "Przywrócenie przywraca kod, nazwę i ikonę wcześniejszej wersji. Dane aplikacji pozostają bez zmian.",
+  "15f145f2bd24f629": "Przywróć",
+  "3acb3ded546dd009": ["Wersja ", { "i": 1, "v": "v" }],
+  "661a16f5836a687e": "Bieżąca",
   "ce3e67b64d87bb9c": "Wylogowywanie…",
   "7d15dc75ec276b91": "Odczytywanie konfiguracji agentów…",
   "14f96c8b70800339": "Nie udało się odczytać konfiguracji agentów",
@@ -13518,6 +13532,14 @@
   "2b1c43c426da245a": [["count", "plural", { "one": ["Wyświetlono listę Gentic Apps ", ["count"], " raz"], "few": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "many": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "other": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"] }]],
   "c433ba13a81ea19e": [
     ["count", "plural", { "one": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " raz"], "few": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "many": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"], "other": ["Próbowano wyświetlić listę Gentic Apps ", ["count"], " razy"] }]
+  ],
+  "0e2a2eb2bf4cbd47": [["count", "plural", { "one": ["Wyświetlono wersje Gentic App ", ["count"], " raz"], "few": ["Wyświetlono wersje Gentic App ", ["count"], " razy"], "many": ["Wyświetlono wersje Gentic App ", ["count"], " razy"], "other": ["Wyświetlono wersje Gentic App ", ["count"], " razy"] }]],
+  "902cc4d618b10078": [
+    ["count", "plural", { "one": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " raz"], "few": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"], "many": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"], "other": ["Próbowano wyświetlić wersje Gentic App ", ["count"], " razy"] }]
+  ],
+  "fb2f68e801a58817": [["count", "plural", { "one": ["Przywrócono wersję Gentic App ", ["count"], " raz"], "few": ["Przywrócono wersje Gentic App ", ["count"], " razy"], "many": ["Przywrócono wersje Gentic App ", ["count"], " razy"], "other": ["Przywrócono wersje Gentic App ", ["count"], " razy"] }]],
+  "5472335360409891": [
+    ["count", "plural", { "one": ["Próbowano przywrócić wersję Gentic App ", ["count"], " raz"], "few": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"], "many": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"], "other": ["Próbowano przywrócić wersje Gentic App ", ["count"], " razy"] }]
   ],
   "08021c171417a26b": [
     ["count", "plural", { "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"] }]

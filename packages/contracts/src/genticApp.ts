@@ -119,18 +119,49 @@ export const GenticAppSetAlwaysAllowedInput = Schema.Struct({
 });
 export type GenticAppSetAlwaysAllowedInput = typeof GenticAppSetAlwaysAllowedInput.Type;
 
+/** One published state of an app's code. */
+export const GenticAppVersion = Schema.Struct({
+  version: Schema.Int,
+  /** Absent for a version published before servers recorded it. */
+  publishedAt: Schema.optionalKey(IsoDateTime),
+  /** The thread whose agent published it, kept only as a link. Absent when the user restored it. */
+  threadId: Schema.optionalKey(ThreadId),
+  /** The version whose code this one brought back. */
+  restoredFrom: Schema.optionalKey(Schema.Int),
+});
+export type GenticAppVersion = typeof GenticAppVersion.Type;
+
+export const GenticAppVersionsInput = Schema.Struct({ appId: GenticAppId });
+export type GenticAppVersionsInput = typeof GenticAppVersionsInput.Type;
+
+export const GenticAppVersionsResult = Schema.Struct({
+  /** Newest first, starting with the running one. */
+  versions: Schema.Array(GenticAppVersion),
+});
+export type GenticAppVersionsResult = typeof GenticAppVersionsResult.Type;
+
+export const GenticAppRestoreInput = Schema.Struct({
+  appId: GenticAppId,
+  version: Schema.Int.annotate({ description: "The version to bring back." }),
+  /** As the caller saw it: a restore is refused when the app has moved on. */
+  baseVersion: Schema.Int.annotate({ description: "The running version." }),
+});
+export type GenticAppRestoreInput = typeof GenticAppRestoreInput.Type;
+
 /**
  * What an agent asks to do to an app, so clients can word the question in the user's language.
  * They show the approval's own `prompt` for an action they don't know.
  */
 export const GenticAppApproval = Schema.Struct({
-  /** `publish` today. Open, so an older client still decodes the approval of a newer action. */
+  /** `publish` or `restore`. Open, so an older client still decodes the approval of a newer action. */
   action: Schema.String,
   name: Schema.String,
   /** The app does not exist yet. */
   isNew: Schema.optionalKey(Schema.Boolean),
-  /** The name the app gets, when the publish renames it. */
+  /** The name the app gets, when the action renames it. */
   renamedTo: Schema.optionalKey(Schema.String),
+  /** The version a `restore` brings back. */
+  version: Schema.optionalKey(Schema.Int),
 });
 export type GenticAppApproval = typeof GenticAppApproval.Type;
 

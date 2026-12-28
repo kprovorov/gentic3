@@ -1735,6 +1735,52 @@ export function summarizeGenticToolCalls(
           );
       break;
     }
+    case "app-versions": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Listed Gentic App versions ${{ count }} time`,
+                other: part`Listed Gentic App versions ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to list Gentic App versions ${{ count }} time`,
+                other: part`Tried to list Gentic App versions ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "app-restore": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Restored a Gentic App version ${{ count }} time`,
+                other: part`Restored Gentic App versions ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to restore a Gentic App version ${{ count }} time`,
+                other: part`Tried to restore Gentic App versions ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "widget-delete": {
       const count = selected.length;
       label = done

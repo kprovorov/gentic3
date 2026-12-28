@@ -21,6 +21,7 @@ import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadc
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { GenticAppApprovalControl } from "./GenticAppApprovalControl";
 import { GenticAppFrame } from "./GenticAppFrame";
+import { GenticAppMenu } from "./GenticAppMenu";
 
 /** One Gentic App, full screen. The app runs from its environment's server, wherever that is. */
 export function GenticAppPage(props: {
@@ -145,7 +146,10 @@ export function GenticAppPage(props: {
               ) : null}
             </div>
             {app === undefined || goneForGood ? null : (
-              <GenticAppApprovalControl environmentId={props.environmentId} app={app} />
+              <>
+                <GenticAppApprovalControl environmentId={props.environmentId} app={app} />
+                <GenticAppMenu environmentId={props.environmentId} app={app} />
+              </>
             )}
           </div>
         </WorkspacePageHeader>

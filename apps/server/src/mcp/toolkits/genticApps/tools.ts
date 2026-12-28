@@ -2,10 +2,12 @@ import {
   GenticApp,
   GenticAppDraft,
   GenticAppId,
+  GenticAppRestoreInput,
   GenticAppManifest,
   GenticAppSourceFile,
   GenticAppSourcePath,
   GenticAppSourceResult,
+  GenticAppVersionsResult,
   OrchestratorMcpFailure,
 } from "@gentic/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -85,9 +87,34 @@ const AppListTool = Tool.make("gentic_app_list", {
   .annotate(Tool.Idempotent, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileGenticAppsOff);
 
+const AppVersionsTool = Tool.make("gentic_app_versions", {
+  ...shared,
+  description: "List a Gentic App's versions: when and from which thread each was published.",
+  parameters: Schema.Struct({ appId: GenticAppId }),
+  success: GenticAppVersionsResult,
+})
+  .annotate(Tool.Title, "List Gentic App versions")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileGenticAppsOff);
+
+const AppRestoreTool = Tool.make("gentic_app_restore", {
+  ...shared,
+  description:
+    "Publish an earlier version of a Gentic App again, as a new version. The app's data stays as it is.",
+  parameters: GenticAppRestoreInput,
+  success: Schema.Struct({ genticApp: GenticApp, next: Schema.String }),
+})
+  .annotate(Tool.Title, "Restore Gentic App version")
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileGenticAppsOff);
+
 export const GenticAppToolkit = Toolkit.make(
   AppDraftTool,
   AppPublishTool,
   AppReadTool,
   AppListTool,
+  AppVersionsTool,
+  AppRestoreTool,
 );

@@ -10,6 +10,7 @@ import {
   GenticAppId,
   type GenticAppSource,
   type GenticAppSourceResult,
+  type GenticAppVersion,
   MessageId,
   NodeId,
   ProjectId,
@@ -349,18 +350,20 @@ const draftApp = Effect.fnUntraced(function* (
   return { appId: draft.appId, baseVersion: draft.baseVersion };
 });
 
-/** Drafts and publishes from `scope`'s thread, answering the approval it raises. */
-const publishAndAnswer = Effect.fnUntraced(function* (
+/** Calls a tool that asks the user, and answers, once `meanwhile` is done. */
+const answering = Effect.fnUntraced(function* <E = never, R = never>(
   scope: ReturnType<typeof scopeOf>,
-  source: Parameters<typeof draftApp>[1],
+  tool: string,
+  args: Record<string, unknown>,
   decision: ProviderApprovalDecision,
+  meanwhile?: Effect.Effect<unknown, E, R>,
 ) {
   const threads = yield* ThreadManagementService.ThreadManagementService;
   const { threadId } = scope.thread;
-  const args = yield* draftApp(scope, source);
   const before = yield* threads.getThreadEventSequence(threadId);
-  const publishing = yield* callTool("gentic_app_publish", args, scope).pipe(Effect.forkChild);
+  const calling = yield* callTool(tool, args, scope).pipe(Effect.forkChild);
   const { card } = yield* nextApproval(threadId, before);
+  if (meanwhile !== undefined) yield* meanwhile;
   yield* threads
     .dispatch({
       type: "runtime-request.respond",
@@ -370,8 +373,23 @@ const publishAndAnswer = Effect.fnUntraced(function* (
       decision,
     })
     .pipe(Effect.provideService(CanRememberProjectApproval, true));
-  return { card, result: yield* Fiber.join(publishing) };
+  return { card, result: yield* Fiber.join(calling) };
 });
+
+/** Drafts and publishes from `scope`'s thread, answering the approval it raises. */
+const publishAndAnswer = Effect.fnUntraced(function* (
+  scope: ReturnType<typeof scopeOf>,
+  source: Parameters<typeof draftApp>[1],
+  decision: ProviderApprovalDecision,
+) {
+  const args = yield* draftApp(scope, source);
+  return yield* answering(scope, "gentic_app_publish", args, decision);
+});
+
+const versionsOf = (appId: GenticAppId) =>
+  callOk<{ versions: ReadonlyArray<GenticAppVersion> }>("gentic_app_versions", { appId }).pipe(
+    Effect.map(({ versions }) => versions),
+  );
 
 const publishedApp = (result: { readonly structuredContent?: unknown }) =>
   (result.structuredContent as { genticApp: GenticApp }).genticApp;
@@ -541,6 +559,97 @@ it.layer(layer)("GenticApps", (it) => {
       assert.strictEqual(merged.baseVersion, 3);
       assert.include(labelOf(merged), "first");
     }),
+  );
+
+  it.effect("restores an earlier version as a new one, so a restore can itself be undone", () =>
+    Effect.gen(function* () {
+      const apps = yield* GenticApps.GenticApps;
+      const sourceOf = (appId: GenticAppId) =>
+        callOk<GenticAppSourceResult>("gentic_app_read", { appId });
+      const first = yield* publishApp(counter("First"));
+      const { id: appId } = first;
+      const before = yield* sourceOf(appId);
+      const second = yield* draftApp(otherThread, {
+        ...counter("Second"),
+        appId,
+        name: "Tally",
+        files: [
+          ...counter("Second").files,
+          { path: "Extra.tsx", content: "export const extra = 1;\n" },
+        ],
+      });
+      yield* TestClock.adjust("1 hour");
+      yield* callOk("gentic_app_publish", second, otherThread);
+      const changed = yield* sourceOf(appId);
+      const late = yield* draftApp(otherThread, { ...counter("Late"), appId });
+
+      // From the app's page, so no thread published it, and nobody is asked.
+      const restored = yield* apps.restore({
+        appId,
+        version: 1,
+        baseVersion: 2,
+        approve: () => Effect.succeed("allowed"),
+      });
+      assert.deepInclude(restored, { version: 3, name: "Counter" });
+      assert.deepStrictEqual(yield* sourceOf(appId), { ...before, baseVersion: 3 });
+      assert.strictEqual((yield* serve((yield* apps.open(appId)).relativeUrl)).status, 200);
+
+      // A draft from before the restore can't undo it by accident, and says how to go on.
+      const refusal = yield* callRefused("gentic_app_publish", late, otherThread);
+      assert.include(refusal, "at version 3 now");
+      assert.include(refusal, "gentic_app_read");
+
+      yield* callOk("gentic_app_restore", { appId, version: 2, baseVersion: 3 });
+      assert.deepStrictEqual(yield* sourceOf(appId), { ...changed, baseVersion: 4 });
+      const versions = yield* versionsOf(appId);
+      assert.deepStrictEqual(
+        versions.map(({ publishedAt: _, ...version }) => version),
+        [
+          { version: 4, threadId, restoredFrom: 2 },
+          { version: 3, restoredFrom: 1 },
+          { version: 2, threadId: otherThreadId },
+          { version: 1, threadId },
+        ],
+      );
+      const [, , later, earliest] = versions.map(({ publishedAt }) =>
+        Date.parse(publishedAt ?? ""),
+      );
+      assert.strictEqual(later! - earliest!, 60 * 60 * 1000);
+    }),
+  );
+
+  it.effect("keeps the last 20 versions, and restores one from before history was recorded", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { id: appId } = yield* publishApp(counter("One"));
+      let dir = "";
+      for (let version = 1; version < 22; version += 1) {
+        const change = { appId, baseVersion: version };
+        const draft = { ...change, name: `Count ${version + 1}` };
+        ({ dir } = yield* callOk<GenticAppDraft>("gentic_app_draft", draft));
+        yield* callOk("gentic_app_publish", change);
+      }
+      const root = path.resolve(dir, "../../..", appId);
+      yield* fs.remove(path.join(root, "v3/version.json"));
+      // What a publish that failed halfway leaves behind.
+      yield* fs.makeDirectory(path.join(root, "v23"));
+
+      const versions = yield* versionsOf(appId);
+      assert.deepStrictEqual(
+        versions.map(({ version }) => version),
+        Array.from({ length: 20 }, (_, index) => 22 - index),
+      );
+      assert.deepStrictEqual(versions.at(-1), { version: 3 });
+
+      const restore = (version: number) => ({ appId, version, baseVersion: 22 });
+      for (const gone of [2, 23]) {
+        assert.include(yield* callRefused("gentic_app_restore", restore(gone)), "is not kept");
+      }
+      assert.include(yield* callRefused("gentic_app_restore", restore(22)), "already the running");
+      const restored = yield* callOk<{ genticApp: GenticApp }>("gentic_app_restore", restore(3));
+      assert.deepInclude(restored.genticApp, { version: 23, name: "Count 3" });
+    }).pipe(Effect.provide(NodeServices.layer)),
   );
 
   it.effect("publishes files edited in the draft's folder, but never what a link points at", () =>
@@ -769,32 +878,18 @@ it.layer(layer)("GenticApps", (it) => {
 
   it.effect("publishes what was approved, and nothing if the app moved on meanwhile", () =>
     Effect.gen(function* () {
-      const threads = yield* ThreadManagementService.ThreadManagementService;
       const app = yield* publishApp(counter("Asked"));
       const scope = yield* seedRunningThread(ThreadId.make("thread-asked"), {
         runtimeMode: "auto",
       });
-      const id = scope.thread.threadId;
       /** Publishes `label`, doing something else between the question and its answer. */
       const publishDuring = Effect.fnUntraced(function* <E, R>(
         label: string,
         meanwhile: Effect.Effect<unknown, E, R>,
       ) {
         const draft = yield* draftApp(scope, { ...counter(label), appId: app.id });
-        const before = yield* threads.getThreadEventSequence(id);
-        const publishing = yield* callTool("gentic_app_publish", draft, scope).pipe(
-          Effect.forkChild,
-        );
-        const { card } = yield* nextApproval(id, before);
-        yield* meanwhile;
-        yield* threads.dispatch({
-          type: "runtime-request.respond",
-          commandId: CommandId.make(`answer:${card.requestId}`),
-          threadId: id,
-          requestId: card.requestId,
-          decision: "accept",
-        });
-        return yield* Fiber.join(publishing);
+        const answered = yield* answering(scope, "gentic_app_publish", draft, "accept", meanwhile);
+        return answered.result;
       });
 
       const edit = draftApp(scope, { ...counter("Sneaked"), appId: app.id });
@@ -824,6 +919,45 @@ it.layer(layer)("GenticApps", (it) => {
       const late = yield* publishDuring("Late", overtake);
       assert.isTrue(late.isError);
       assert.include(JSON.stringify(late.content), "at version 4 now");
+    }),
+  );
+
+  it.effect("a restore asks as a publish does, and is refused if the app moved on meanwhile", () =>
+    Effect.gen(function* () {
+      const app = yield* publishApp(counter("Before"));
+      const { id: appId } = app;
+      const rename = { appId, baseVersion: 1 };
+      yield* callOk("gentic_app_draft", { ...rename, name: "Renamed" });
+      yield* callOk("gentic_app_publish", rename);
+      const scope = yield* seedRunningThread(ThreadId.make("thread-restores"), {
+        runtimeMode: "auto",
+      });
+      const restore = { appId, version: 1, baseVersion: 2 };
+
+      const declined = yield* answering(scope, "gentic_app_restore", restore, "decline");
+      assert.deepStrictEqual(declined.card.genticApp, {
+        action: "restore",
+        name: "Renamed",
+        version: 1,
+        renamedTo: "Counter",
+      });
+      assert.include(declined.card.prompt ?? "", "Restore version 1");
+      assert.include(JSON.stringify(declined.result.content), "The user declined");
+
+      const overtake = draftApp(scopeOf(threadId), { ...counter("Newer"), appId }).pipe(
+        Effect.flatMap((draft) => callOk("gentic_app_publish", draft)),
+      );
+      const late = yield* answering(scope, "gentic_app_restore", restore, "accept", overtake);
+      assert.isTrue(late.result.isError);
+      assert.include(JSON.stringify(late.result.content), "at version 3 now");
+      const current = { ...restore, baseVersion: 3 };
+      const allowed = yield* answering(scope, "gentic_app_restore", current, "accept");
+      assert.strictEqual(publishedApp(allowed.result).version, 4);
+      assert.deepInclude((yield* versionsOf(appId))[0], {
+        version: 4,
+        threadId: scope.thread.threadId,
+        restoredFrom: 1,
+      });
     }),
   );
 
@@ -882,8 +1016,9 @@ it.layer(layer)("GenticApps", (it) => {
   it.effect("a scheduled task, or anything it sets off, only publishes always-allowed apps", () =>
     Effect.gen(function* () {
       const apps = yield* GenticApps.GenticApps;
-      const app = yield* publishApp(counter("Nightly"));
+      const app = yield* publishApp(counter("First"));
       const args = { ...counter("Nightly"), appId: app.id };
+      yield* callOk("gentic_app_publish", yield* draftApp(scopeOf(threadId), args));
       const runtimeMode = "auto";
       const scheduled = yield* seedRunningThread(ThreadId.make("thread-scheduled"), {
         runtimeMode,
@@ -910,6 +1045,11 @@ it.layer(layer)("GenticApps", (it) => {
         assert.isTrue(refused.isError);
         assert.include(JSON.stringify(refused.content), "scheduled task");
       }
+      const restore = { appId: app.id, version: 1, baseVersion: 2 };
+      assert.include(
+        yield* callRefused("gentic_app_restore", restore, scheduled),
+        "scheduled task",
+      );
       yield* apps.setAlwaysAllowed({ appId: app.id, alwaysAllowed: true });
       for (const scope of unattended) {
         yield* callOk("gentic_app_publish", yield* draftApp(scope, args), scope);

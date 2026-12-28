@@ -990,6 +990,7 @@ function summaryActionPriority(action: ToolGroupAction | GenticMcpToolSummaryAct
     case "widget-delete":
     case "app-draft":
     case "app-publish":
+    case "app-restore":
     case "mcp-server-update":
     case "mcp-server-remove":
     case "attachment-prepare":

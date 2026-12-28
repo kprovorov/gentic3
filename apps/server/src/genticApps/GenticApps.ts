@@ -7,11 +7,14 @@ import {
   type GenticAppListResult,
   GenticAppManifest,
   type GenticAppOpenResult,
+  type GenticAppRestoreInput,
   type GenticAppSetAlwaysAllowedInput,
   type GenticAppSource,
   type GenticAppSourceFile,
   GenticAppSourcePath,
   type GenticAppSourceResult,
+  GenticAppVersion,
+  type GenticAppVersionsResult,
   type ThreadId,
 } from "@gentic/contracts";
 import {
@@ -42,6 +45,7 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 
 import * as PayloadSigner from "../auth/PayloadSigner.ts";
 import * as ServerConfig from "../config.ts";
@@ -72,7 +76,7 @@ const MAX_DRAFTS = 200;
 const DRAFT_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Some providers cut long tool results, so a read stops here and names what it left out. */
 const MAX_READ_LENGTH = 60_000;
-/** Older versions stay a while so a page still running one keeps loading its files. */
+/** The user can restore any of these, and a page still running one keeps loading its files. */
 const KEPT_VERSIONS = 20;
 /** An open app's files load with this; reopening the page mints a fresh one. */
 const ACCESS_TTL_MS = 12 * 60 * 60 * 1000;
@@ -96,6 +100,17 @@ const decodePublishableManifest = Schema.decodeUnknownEffect(GenticAppManifest);
 const DraftRecord = Schema.Struct({ appId: GenticAppId, baseVersion: Schema.Int });
 const decodeDraftRecord = Schema.decodeUnknownEffect(Schema.fromJsonString(DraftRecord));
 const encodeDraftRecord = Schema.encodeEffect(Schema.fromJsonString(DraftRecord));
+
+interface BuiltSource {
+  readonly source: GenticAppSource;
+  readonly modules: ReadonlyMap<string, string>;
+}
+
+/** Kept beside a version's source, so what is known about it goes when the version does. */
+const VersionRecord = GenticAppVersion.mapFields(Struct.omit(["version"]));
+type VersionRecord = typeof VersionRecord.Type;
+const decodeVersionRecord = Schema.decodeUnknownEffect(Schema.fromJsonString(VersionRecord));
+const encodeVersionRecord = Schema.encodeEffect(Schema.fromJsonString(VersionRecord));
 
 export class GenticApps extends Context.Service<
   GenticApps,
@@ -145,6 +160,26 @@ export class GenticApps extends Context.Service<
       GenticAppError | E,
       R
     >;
+    /** The versions that can still be restored, newest first. */
+    readonly versions: (
+      appId: GenticAppId,
+    ) => Effect.Effect<GenticAppVersionsResult, GenticAppError>;
+    /**
+     * Publishes an earlier version's source as the next version, so the restore can be undone too.
+     * Only code comes back: the app's data stays as it is. Refused when the app has moved on from
+     * `baseVersion`.
+     */
+    readonly restore: <E, R>(
+      input: GenticAppRestoreInput & {
+        /** The thread whose agent asked; absent when the user restores it themselves. */
+        readonly threadId?: ThreadId | undefined;
+        /** As for `publish`. */
+        readonly approve: (change: {
+          readonly stored: GenticApp;
+          readonly name: string;
+        }) => Effect.Effect<GenticAppApprovalResult, E, R>;
+      },
+    ) => Effect.Effect<GenticApp, GenticAppError | E, R>;
     /** Whether agents may publish the app and change its data without asking the user. */
     readonly setAlwaysAllowed: (
       input: GenticAppSetAlwaysAllowedInput,
@@ -193,6 +228,13 @@ const wrongVersion = (
 const doesNotBuild = (appId: GenticAppId, problems: ReadonlyArray<GenticAppBuildProblem>) =>
   fail(
     `The app did not build, so nothing was published. Fix these in the draft and publish again:\n${formatBuildProblems(problems)}`,
+    { appId },
+  );
+
+/** Read by the user as well as by agents, so it names no tool. */
+const movedOnSinceRestore = (appId: GenticAppId, current: number, base: number) =>
+  fail(
+    `The app is at version ${current} now, not ${base}, so nothing was restored. Look at its versions again before you restore one.`,
     { appId },
   );
 
@@ -367,12 +409,14 @@ const make = Effect.gen(function* () {
   const writeVersion = Effect.fn("GenticApps.writeVersion")(function* (
     id: string,
     version: number,
-    source: GenticAppSource,
-    modules: ReadonlyMap<string, string>,
+    { source, modules }: BuiltSource,
+    record: VersionRecord,
   ) {
+    const about = yield* encodeVersionRecord(record);
     yield* writeFolder(versionDir(id, version), (staging) =>
       writeSource(staging, source).pipe(
         Effect.andThen(writeFiles(path.join(staging, "build"), modules)),
+        Effect.andThen(fs.writeFileString(path.join(staging, "version.json"), about)),
       ),
     );
   });
@@ -390,19 +434,36 @@ const make = Effect.gen(function* () {
           ),
         );
 
+  const storedVersions = (id: string) =>
+    listFolder(appDir(id)).pipe(
+      Effect.map((entries) =>
+        entries.flatMap((entry) => {
+          const match = /^v(\d+)$/.exec(entry);
+          return match === null ? [] : [Number(match[1])];
+        }),
+      ),
+    );
+
   const pruneVersions = (id: string, current: number) =>
-    fs.readDirectory(appDir(id)).pipe(
-      Effect.flatMap((entries) =>
+    storedVersions(id).pipe(
+      Effect.flatMap((stored) =>
         Effect.forEach(
-          entries.filter((entry) => {
-            const match = /^v(\d+)$/.exec(entry);
-            return match !== null && Number(match[1]) <= current - KEPT_VERSIONS;
-          }),
-          (entry) => fs.remove(path.join(appDir(id), entry), { recursive: true, force: true }),
+          stored.filter((version) => version <= current - KEPT_VERSIONS),
+          (version) => fs.remove(versionDir(id, version), { recursive: true, force: true }),
           { discard: true },
         ),
       ),
       Effect.ignore,
+    );
+
+  /** Leaves out a folder newer than `current`, which a publish that failed halfway can leave. */
+  const keptVersions = (id: string, current: number) =>
+    storedVersions(id).pipe(
+      Effect.map((stored) =>
+        stored
+          .filter((version) => version <= current && version > current - KEPT_VERSIONS)
+          .toSorted((a, b) => b - a),
+      ),
     );
 
   const readKnownApp = (appId: GenticAppId) =>
@@ -424,6 +485,65 @@ const make = Effect.gen(function* () {
       Effect.tap(() => PubSub.publish(changes, undefined)),
       Effect.uninterruptible,
     );
+
+  const versions = Effect.fn("GenticApps.versions")(function* (appId: GenticAppId) {
+    yield* requireEnabled;
+    const { version: current } = yield* readKnownApp(appId);
+    const kept = yield* keptVersions(appId, current);
+    return {
+      versions: yield* Effect.forEach(
+        kept,
+        (version) =>
+          fs.readFileString(path.join(versionDir(appId, version), "version.json")).pipe(
+            Effect.flatMap(decodeVersionRecord),
+            // Versions from before this was recorded have no file, and can be restored all the same.
+            Effect.orElseSucceed((): VersionRecord => ({})),
+            Effect.map((record): GenticAppVersion => ({ version, ...record })),
+          ),
+        { concurrency: 8 },
+      ),
+    };
+  });
+
+  /** Makes built source the running version, after `previous`. Runs inside `commit`. */
+  const saveVersion = Effect.fn("GenticApps.saveVersion")(function* ({
+    appId,
+    previous,
+    built,
+    approval,
+    threadId,
+    restoredFrom,
+  }: {
+    readonly appId: GenticAppId;
+    readonly previous: GenticApp | undefined;
+    readonly built: BuiltSource;
+    readonly approval: GenticAppApprovalResult;
+    readonly threadId: ThreadId | undefined;
+    readonly restoredFrom?: number;
+  }) {
+    const now = DateTime.formatIso(yield* DateTime.now);
+    const version = (previous?.version ?? 0) + 1;
+    const threadLink = threadId ?? previous?.threadId;
+    const app: GenticApp = {
+      id: appId,
+      name: built.source.name,
+      icon: built.source.icon,
+      version,
+      ...(threadLink === undefined ? {} : { threadId: threadLink }),
+      ...(approval === "always" || previous?.alwaysAllowed === true ? { alwaysAllowed: true } : {}),
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+    };
+    yield* fs.makeDirectory(appDir(appId), { recursive: true });
+    yield* writeVersion(appId, version, built, {
+      publishedAt: now,
+      ...(threadId === undefined ? {} : { threadId }),
+      ...(restoredFrom === undefined ? {} : { restoredFrom }),
+    });
+    yield* writeApp(app);
+    yield* pruneVersions(appId, version);
+    return app;
+  });
 
   const setAlwaysAllowed = Effect.fn("GenticApps.setAlwaysAllowed")(function* ({
     appId,
@@ -652,7 +772,7 @@ const make = Effect.gen(function* () {
     const built = buildGenticApp({ ...source, libraryExports });
     if (built._tag === "Failed") return yield* doesNotBuild(appId, built.problems);
     const stored = current === 0 ? undefined : yield* readApp(appId);
-    return { source, modules: built.modules, stored };
+    return { built: { source, modules: built.modules }, stored };
   });
 
   /**
@@ -692,10 +812,10 @@ const make = Effect.gen(function* () {
     approve,
   }) {
     yield* requireEnabled;
-    const { source, modules, stored } = yield* buildDraft({ owner, appId, baseVersion }).pipe(
+    const { built, stored } = yield* buildDraft({ owner, appId, baseVersion }).pipe(
       exclusively("Could not read the draft."),
     );
-    const approval = yield* approve({ stored, name: source.name });
+    const approval = yield* approve({ stored, name: built.source.name });
     // The user may have taken a while to answer. What they approved is what was built above, whatever
     // the draft holds by now, but the app may have moved on.
     yield* requireEnabled;
@@ -708,26 +828,8 @@ const make = Effect.gen(function* () {
       if (previous === undefined && (yield* readStoredApps).length >= MAX_APPS) {
         return yield* fail(`There are already ${MAX_APPS} Gentic Apps. Update one instead.`);
       }
-      const now = DateTime.formatIso(yield* DateTime.now);
-      const version = current + 1;
-      const threadLink = threadId ?? previous?.threadId;
-      const app: GenticApp = {
-        id: appId,
-        name: source.name,
-        icon: source.icon,
-        version,
-        ...(threadLink === undefined ? {} : { threadId: threadLink }),
-        ...(approval === "always" || previous?.alwaysAllowed === true
-          ? { alwaysAllowed: true }
-          : {}),
-        createdAt: previous?.createdAt ?? now,
-        updatedAt: now,
-      };
-      yield* fs.makeDirectory(appDir(appId), { recursive: true });
-      yield* writeVersion(appId, version, source, modules);
-      yield* writeApp(app);
-      yield* pruneVersions(appId, version);
-      const keptDraft = yield* settleDraft(appId, owner, source, version).pipe(
+      const app = yield* saveVersion({ appId, previous, built, approval, threadId });
+      const keptDraft = yield* settleDraft(appId, owner, built.source, app.version).pipe(
         // The app is published by now, so this must not report otherwise.
         Effect.catch((cause) =>
           Effect.logWarning("Could not settle a published Gentic App draft.", { cause }).pipe(
@@ -738,6 +840,74 @@ const make = Effect.gen(function* () {
       return { app, keptDraft };
     });
     return yield* commit(save);
+  });
+
+  /** An earlier version's source, built again because the libraries may have changed since. */
+  const buildVersion = Effect.fn("GenticApps.buildVersion")(function* ({
+    appId,
+    version,
+    baseVersion,
+  }: GenticAppRestoreInput) {
+    const stored = yield* readKnownApp(appId);
+    if (stored.version !== baseVersion) {
+      return yield* movedOnSinceRestore(appId, stored.version, baseVersion);
+    }
+    if (version === stored.version) {
+      return yield* fail(`Version ${version} is already the running one.`, { appId });
+    }
+    if (!(yield* keptVersions(appId, stored.version)).includes(version)) {
+      return yield* fail(
+        `Version ${version} is not kept. Only the last ${KEPT_VERSIONS} versions are.`,
+        { appId },
+      );
+    }
+    const dir = versionDir(appId, version);
+    const manifest = yield* readManifest(dir);
+    const { files, problems } = yield* readFolder(path.join(dir, "src"));
+    const source: GenticAppSource = { ...manifest, files };
+    const built =
+      problems.length > 0
+        ? { _tag: "Failed" as const, problems }
+        : buildGenticApp({ ...source, libraryExports });
+    if (built._tag === "Failed") {
+      return yield* fail(
+        `Version ${version} no longer builds, so nothing was restored:\n${formatBuildProblems(built.problems)}`,
+        { appId },
+      );
+    }
+    return { built: { source, modules: built.modules }, stored };
+  });
+
+  const restore: GenticApps["Service"]["restore"] = Effect.fn("GenticApps.restore")(function* ({
+    appId,
+    version,
+    baseVersion,
+    threadId,
+    approve,
+  }) {
+    yield* requireEnabled;
+    const { built, stored } = yield* buildVersion({ appId, version, baseVersion }).pipe(
+      exclusively("Could not read that version."),
+    );
+    const approval = yield* approve({ stored, name: built.source.name });
+    // As in `publish`: the answer may have taken a while.
+    yield* requireEnabled;
+    return yield* commit(
+      Effect.gen(function* () {
+        const previous = yield* readKnownApp(appId);
+        if (previous.version !== baseVersion) {
+          return yield* movedOnSinceRestore(appId, previous.version, baseVersion);
+        }
+        return yield* saveVersion({
+          appId,
+          previous,
+          built,
+          approval,
+          threadId,
+          restoredFrom: version,
+        });
+      }),
+    );
   });
 
   /** Looks at every file, because editing one does not touch the folder. */
@@ -860,6 +1030,8 @@ const make = Effect.gen(function* () {
     read,
     writeDraft,
     publish,
+    versions,
+    restore,
     setAlwaysAllowed,
     removeAbandonedDrafts,
     open,

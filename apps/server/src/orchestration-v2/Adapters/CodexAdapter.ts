@@ -1819,12 +1819,13 @@ const CODEX_GENTIC_MCP_SERVERS: ReadonlySet<string> = new Set([
   CODEX_GENTIC_DIRECT_MCP_SERVER,
 ]);
 /**
- * Publishing raises its own approval when one is needed, and drafting changes nothing the user sees,
+ * Publishing and restoring raise their own approval when one is needed, and drafting changes nothing the user sees,
  * so a prompt from Codex would ask twice, or ask a scheduled run that has nobody to answer.
  */
 const GENTIC_TOOLS_WITHOUT_CODEX_PROMPT: ReadonlySet<string> = new Set([
   "gentic_app_draft",
   "gentic_app_publish",
+  "gentic_app_restore",
 ]);
 const CODEX_DIRECT_ONLY_GENTIC_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_GENTIC_TOOLS];
 

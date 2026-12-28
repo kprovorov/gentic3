@@ -150,6 +150,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.genticAppsSubscribe]: AuthOrchestrationReadScope,
   // Mints a URL that loads the app's code; it reads nothing beyond what the list shows.
   [WS_METHODS.genticAppsOpen]: AuthOrchestrationReadScope,
+  [WS_METHODS.genticAppsVersions]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsCounts]: AuthOrchestrationReadScope,
   [WS_METHODS.workflowsGet]: AuthOrchestrationReadScope,

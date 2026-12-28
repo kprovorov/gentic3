@@ -4060,6 +4060,17 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "gentic_app.id": input.appId }).pipe(
               Effect.andThen(genticApps.setAlwaysAllowed(input)),
             ),
+          [WS_METHODS.genticAppsVersions]: (input) =>
+            Effect.annotateCurrentSpan({ "gentic_app.id": input.appId }).pipe(
+              Effect.andThen(genticApps.versions(input.appId)),
+            ),
+          [WS_METHODS.genticAppsRestore]: (input) =>
+            Effect.annotateCurrentSpan({ "gentic_app.id": input.appId }).pipe(
+              // The user is the one asking, so there is nobody else to ask.
+              Effect.andThen(
+                genticApps.restore({ ...input, approve: () => Effect.succeed("allowed") }),
+              ),
+            ),
           [WS_METHODS.scheduledTasksDelete]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.delete(input)),

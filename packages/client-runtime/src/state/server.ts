@@ -9,6 +9,7 @@ import {
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
+  type GenticAppId,
   type ProjectId,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   type ServerConfig,
@@ -1394,6 +1395,14 @@ export function createServerEnvironmentAtoms<R, E>(
     label: "environment-data:server:gentic-apps:live",
     tag: WS_METHODS.genticAppsSubscribe,
   });
+  const liveGenticAppVersion = (environmentId: EnvironmentId, appId: GenticAppId) => {
+    const live = genticAppsLive({ environmentId, input: {} });
+    return Atom.make(
+      (get) =>
+        Option.getOrUndefined(AsyncResult.value(get(live)))?.apps.find((app) => app.id === appId)
+          ?.version,
+    );
+  };
   const workflowsLive = createEnvironmentSubscriptionAtomFamily(runtime, {
     label: "environment-data:server:workflows:live",
     // Asks for what changed after the first list; a server older than that sends whole lists.
@@ -1745,15 +1754,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:gentic-apps:open",
       tag: WS_METHODS.genticAppsOpen,
       staleTimeMs: 60 * 60 * 1000,
-      refreshTrigger: ({ environmentId, input }) => {
-        const live = genticAppsLive({ environmentId, input: {} });
-        return Atom.make(
-          (get) =>
-            Option.getOrUndefined(AsyncResult.value(get(live)))?.apps.find(
-              (app) => app.id === input.appId,
-            )?.version,
-        );
-      },
+      refreshTrigger: ({ environmentId, input }) =>
+        liveGenticAppVersion(environmentId, input.appId),
+    }),
+    genticAppVersions: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:gentic-apps:versions",
+      tag: WS_METHODS.genticAppsVersions,
+      refreshTrigger: ({ environmentId, input }) =>
+        liveGenticAppVersion(environmentId, input.appId),
     }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
@@ -2126,6 +2134,12 @@ export function createServerEnvironmentAtoms<R, E>(
     setGenticAppAlwaysAllowed: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:gentic-apps:set-always-allowed",
       tag: WS_METHODS.genticAppsSetAlwaysAllowed,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    restoreGenticApp: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:gentic-apps:restore",
+      tag: WS_METHODS.genticAppsRestore,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

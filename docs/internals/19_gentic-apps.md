@@ -38,6 +38,15 @@ Publishing changes something the user will open and trust, so outside Full acces
 - "Always allow" is only the user's to give, so no tool can set it. It is stored on the app and covers publishing and data for that app only. Deleting must use the `every-time` rule, which asks even in Full access and ignores "always allow".
 - Nobody is there to answer a scheduled run, or anything it starts, so it is refused at once unless the app is on "always allow".
 
+## Why a restore is a publish
+
+Restoring an earlier version publishes its source again as the next version. Nothing points back at an old version, so version numbers only grow, a restore can be undone by another restore, open clients update the way they do after any publish, and a draft started before the restore is refused like any other draft the app has moved on from.
+
+- The source is built again rather than its old build reused, because the bundled libraries may have changed since.
+- A restore brings back code only. App data must stay as it is, so an older version has to cope with data a newer one wrote. The interface says this before the user restores.
+- What is known about a version is stored beside its source and removed with it. Versions from before that record existed are listed by number alone. `app.json` keeps the last known thread when nobody's thread published, so never fill a version's record from it.
+- A restore from an agent asks like a publish. A restore from the app's page doesn't, because the user is the one doing it.
+
 ## Why data lives on the server
 
 Apps belong to the environment (environment ID plus app ID), not to a thread, project or client. Source, builds and versions are files under the server's state directory, so any client that can reach the environment, local, remote or through a tunnel, opens the same app, and deleting the thread that made it leaves it in place. The opaque origin has no storage of its own, so apps can't keep data between loads yet; when they do, it has to live on the server too.

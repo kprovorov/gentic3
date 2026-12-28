@@ -1181,7 +1181,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       ]);
 
       // Publishing asks the user itself, so Codex's own prompt would be a second one.
-      for (const name of ["gentic_app_draft", "gentic_app_publish"]) {
+      for (const name of ["gentic_app_draft", "gentic_app_publish", "gentic_app_restore"]) {
         toolName = name;
         yield* second.thread.turn("Publish an app.");
         assert.isEmpty(second.harness.requests());
