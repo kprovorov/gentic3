@@ -29,6 +29,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 
 interface AppProps {
   readonly environmentId: EnvironmentId;
@@ -77,8 +78,6 @@ function Versions({ environmentId, app }: AppProps) {
   const canRestore = useAtomValue(command.permissionAtom(environmentId));
   const restore = useAtomCommand(command, { reportFailure: false });
   const [restoring, setRestoring] = useState<number>();
-  const [restored, setRestored] = useState<{ readonly from: number; readonly as: number }>();
-  const [error, setError] = useState<string>();
 
   if (listed.data === null) {
     return listed.error === null ? (
@@ -96,60 +95,55 @@ function Versions({ environmentId, app }: AppProps) {
 
   const bringBack = async (version: number, baseVersion: number) => {
     setRestoring(version);
-    setRestored(undefined);
-    setError(undefined);
     const result = await restore({
       environmentId,
       input: { appId: app.id, version, baseVersion },
     });
     setRestoring(undefined);
+    // Toasts, because the list may be scrolled away from any message in it, or closed by now.
     if (result._tag === "Success") {
-      setRestored({ from: version, as: result.value.version });
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Version ${{ from: version }} is back, as version ${{ as: result.value.version }}`,
+        }),
+      );
     } else if (!isAtomCommandInterrupted(result)) {
-      setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`Couldn't restore this.`,
+      const description = errorDisplayMessage(squashAtomCommandFailure(result), m);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Couldn't restore version ${{ version }}`,
+          ...(description === undefined ? {} : { description }),
+        }),
       );
     }
   };
 
   return (
-    <div>
-      <ul className="space-y-1">
-        {versions.map((entry) => (
-          <VersionRow
-            key={entry.version}
-            environmentId={environmentId}
-            entry={entry}
-            current={entry.version === current}
-          >
-            {current === undefined || entry.version === current ? null : (
-              <Button
-                variant="outline"
-                size="xs"
-                aria-label={gt`Restore version ${{ version: entry.version }}`}
-                disabled={!canRestore || restoring !== undefined}
-                onClick={() => void bringBack(entry.version, current)}
-              >
-                {restoring === entry.version ? <Spinner /> : null}
-                <T>Restore</T>
-              </Button>
-            )}
-          </VersionRow>
-        ))}
-      </ul>
-      <div role="status" className="text-xs text-muted-foreground">
-        {restored === undefined ? null : (
-          <p className="pt-3">
-            {gt`Version ${{ from: restored.from }} is back, as version ${{ as: restored.as }}.`}
-          </p>
-        )}
-      </div>
-      {error === undefined ? null : (
-        <p role="alert" className="pt-3 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    <ul className="space-y-1">
+      {versions.map((entry) => (
+        <VersionRow
+          key={entry.version}
+          environmentId={environmentId}
+          entry={entry}
+          current={entry.version === current}
+        >
+          {current === undefined || entry.version === current ? null : (
+            <Button
+              variant="outline"
+              size="xs"
+              aria-label={gt`Restore version ${{ version: entry.version }}`}
+              disabled={!canRestore || restoring !== undefined}
+              onClick={() => void bringBack(entry.version, current)}
+            >
+              {restoring === entry.version ? <Spinner /> : null}
+              <T context="button, brings back an earlier version">Restore</T>
+            </Button>
+          )}
+        </VersionRow>
+      ))}
+    </ul>
   );
 }
 
@@ -184,7 +178,7 @@ function VersionRow({
           </span>
           {current ? (
             <Badge variant="secondary" size="sm">
-              <T>Current</T>
+              <T context="the version of the app that runs now">Current</T>
             </Badge>
           ) : null}
           <span className="text-xs text-muted-foreground">

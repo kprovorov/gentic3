@@ -142,10 +142,9 @@ export type GenticAppVersionsResult = typeof GenticAppVersionsResult.Type;
 
 export const GenticAppRestoreInput = Schema.Struct({
   appId: GenticAppId,
-  /** The version to bring back. */
-  version: Schema.Int,
-  /** The running version, as the caller saw it. Refused when the app has moved on. */
-  baseVersion: Schema.Int,
+  version: Schema.Int.annotate({ description: "The version to bring back." }),
+  /** As the caller saw it: a restore is refused when the app has moved on. */
+  baseVersion: Schema.Int.annotate({ description: "The running version." }),
 });
 export type GenticAppRestoreInput = typeof GenticAppRestoreInput.Type;
 

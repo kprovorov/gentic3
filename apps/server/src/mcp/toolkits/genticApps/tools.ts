@@ -2,6 +2,7 @@ import {
   GenticApp,
   GenticAppDraft,
   GenticAppId,
+  GenticAppRestoreInput,
   GenticAppManifest,
   GenticAppSourceFile,
   GenticAppSourcePath,
@@ -102,11 +103,7 @@ const AppRestoreTool = Tool.make("gentic_app_restore", {
   ...shared,
   description:
     "Publish an earlier version of a Gentic App again, as a new version. The app's data stays as it is.",
-  parameters: Schema.Struct({
-    appId: GenticAppId,
-    version: Schema.Int.annotate({ description: "The version to bring back." }),
-    baseVersion: Schema.Int.annotate({ description: "The running version." }),
-  }),
+  parameters: GenticAppRestoreInput,
   success: Schema.Struct({ genticApp: GenticApp, next: Schema.String }),
 })
   .annotate(Tool.Title, "Restore Gentic App version")
