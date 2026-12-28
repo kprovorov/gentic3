@@ -33,6 +33,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -123,7 +124,8 @@ export class GenticApps extends Context.Service<
     }) => Effect.Effect<GenticAppDraft, GenticAppError>;
     /**
      * Builds the owner's draft and makes it the running version. Refused when the app has moved on
-     * from the version the draft started from; a refusal or failed build changes nothing.
+     * from the version the draft started from; a refusal or failed build changes nothing. A draft
+     * edited while `approve` ran is kept, starting from the version just published.
      */
     readonly publish: <E, R>(input: {
       readonly owner: string;
@@ -138,7 +140,11 @@ export class GenticApps extends Context.Service<
         readonly stored: GenticApp | undefined;
         readonly name: string;
       }) => Effect.Effect<GenticAppApprovalResult, E, R>;
-    }) => Effect.Effect<GenticApp, GenticAppError | E, R>;
+    }) => Effect.Effect<
+      { readonly app: GenticApp; readonly keptDraft: boolean },
+      GenticAppError | E,
+      R
+    >;
     /** Whether agents may publish the app and change its data without asking the user. */
     readonly setAlwaysAllowed: (
       input: GenticAppSetAlwaysAllowedInput,
@@ -172,6 +178,17 @@ const notTheDraftsVersion = (appId: GenticAppId, base: number, named: number) =>
     `Your draft started from version ${base}, not ${named}. Check it with gentic_app_read and draft: true, then pass baseVersion ${base}.`,
     { appId },
   );
+
+/** Why a change naming version `named` can't go ahead, given the owner's draft if there is one. */
+const wrongVersion = (
+  appId: GenticAppId,
+  current: number,
+  named: number,
+  draft: { readonly baseVersion: number } | undefined,
+) =>
+  draft?.baseVersion === current
+    ? notTheDraftsVersion(appId, current, named)
+    : movedOn(appId, current, named, draft !== undefined);
 
 const doesNotBuild = (appId: GenticAppId, problems: ReadonlyArray<GenticAppBuildProblem>) =>
   fail(
@@ -399,8 +416,8 @@ const make = Effect.gen(function* () {
     );
 
   // Uninterruptible so a cancelled call cannot leave a change on disk without telling clients.
-  const commit = <E extends { readonly _tag: string }>(
-    save: Effect.Effect<GenticApp, E | GenticAppError>,
+  const commit = <A, E extends { readonly _tag: string }>(
+    save: Effect.Effect<A, E | GenticAppError>,
   ) =>
     save.pipe(
       exclusively("Could not save the Gentic App."),
@@ -531,9 +548,7 @@ const make = Effect.gen(function* () {
         );
       }
       if (baseVersion !== current) {
-        return yield* own?.baseVersion === current
-          ? notTheDraftsVersion(id, current, baseVersion)
-          : movedOn(id, current, baseVersion, own !== undefined);
+        return yield* wrongVersion(id, current, baseVersion, own);
       }
       base = baseVersion;
       // A draft of an older version can never be published, so it gives way to a fresh one.
@@ -637,7 +652,36 @@ const make = Effect.gen(function* () {
     const built = buildGenticApp({ ...source, libraryExports });
     if (built._tag === "Failed") return yield* doesNotBuild(appId, built.problems);
     const stored = current === 0 ? undefined : yield* readApp(appId);
-    return { dir: draft.dir, source, modules: built.modules, stored };
+    return { source, modules: built.modules, stored };
+  });
+
+  /**
+   * Clears away the draft `source` was published from. Edits made since then were made to that
+   * source, so a draft that has any stays and now starts from `version`.
+   */
+  const settleDraft = Effect.fn("GenticApps.settleDraft")(function* (
+    appId: GenticAppId,
+    owner: string,
+    source: GenticAppSource,
+    version: number,
+  ) {
+    const draft = yield* readDraft(appId, owner);
+    if (draft === undefined) return false;
+    const isPublished = yield* Effect.gen(function* () {
+      const { files, problems } = yield* readFolder(path.join(draft.dir, "src"));
+      const manifest = yield* readManifest(draft.dir).pipe(
+        Effect.flatMap(decodePublishableManifest),
+      );
+      return problems.length === 0 && Equal.equals({ ...manifest, files }, source);
+      // What can't be read is not what was published.
+    }).pipe(Effect.orElseSucceed(() => false));
+    if (isPublished) {
+      yield* fs.remove(draft.dir, { recursive: true, force: true });
+      return false;
+    }
+    const record = yield* encodeDraftRecord({ appId, baseVersion: version });
+    yield* writeAtomically(path.join(draft.dir, "draft.json"), record);
+    return true;
   });
 
   const publish: GenticApps["Service"]["publish"] = Effect.fn("GenticApps.publish")(function* ({
@@ -648,16 +692,18 @@ const make = Effect.gen(function* () {
     approve,
   }) {
     yield* requireEnabled;
-    const { dir, source, modules, stored } = yield* buildDraft({ owner, appId, baseVersion }).pipe(
+    const { source, modules, stored } = yield* buildDraft({ owner, appId, baseVersion }).pipe(
       exclusively("Could not read the draft."),
     );
     const approval = yield* approve({ stored, name: source.name });
-    // The user may have taken a while to answer. What they approved is what was built above, so the
-    // draft is not read again, but the app may have moved on.
+    // The user may have taken a while to answer. What they approved is what was built above, whatever
+    // the draft holds by now, but the app may have moved on.
     yield* requireEnabled;
     const save = Effect.gen(function* () {
       const current = yield* currentVersion(appId, { baseVersion });
-      if (current !== baseVersion) return yield* movedOn(appId, current, baseVersion, true);
+      if (current !== baseVersion) {
+        return yield* wrongVersion(appId, current, baseVersion, yield* readDraft(appId, owner));
+      }
       const previous = current === 0 ? undefined : yield* readApp(appId);
       if (previous === undefined && (yield* readStoredApps).length >= MAX_APPS) {
         return yield* fail(`There are already ${MAX_APPS} Gentic Apps. Update one instead.`);
@@ -681,8 +727,15 @@ const make = Effect.gen(function* () {
       yield* writeVersion(appId, version, source, modules);
       yield* writeApp(app);
       yield* pruneVersions(appId, version);
-      yield* fs.remove(dir, { recursive: true, force: true }).pipe(Effect.ignore);
-      return app;
+      const keptDraft = yield* settleDraft(appId, owner, source, version).pipe(
+        // The app is published by now, so this must not report otherwise.
+        Effect.catch((cause) =>
+          Effect.logWarning("Could not settle a published Gentic App draft.", { cause }).pipe(
+            Effect.as(false),
+          ),
+        ),
+      );
+      return { app, keptDraft };
     });
     return yield* commit(save);
   });

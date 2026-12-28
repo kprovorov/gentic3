@@ -9,6 +9,9 @@ import { GenticAppToolkit } from "./tools.ts";
 const NEXT =
   "Published. The user opens it from its card in this thread. An app already open reloads to this version by itself, or offers a reload if the user has been using it.";
 
+const keptDraft = (version: number) =>
+  ` Your draft changed while the user was deciding, so those later edits are not published. They are still in your draft, which now starts from version ${version}: pass baseVersion ${version} to publish or keep editing it.`;
+
 const toFailure = (error: GenticAppError | OrchestratorMcpFailure) =>
   error._tag === "OrchestratorMcpFailure"
     ? error
@@ -36,7 +39,7 @@ export const layer = McpToolAccess.toLayer(GenticAppToolkit, {
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
         const apps = yield* GenticApps.GenticApps;
-        const genticApp = yield* apps
+        const published = yield* apps
           .publish({
             owner: draftOwner(scope),
             appId,
@@ -55,7 +58,10 @@ export const layer = McpToolAccess.toLayer(GenticAppToolkit, {
               }),
           })
           .pipe(Effect.mapError(toFailure));
-        return { genticApp, next: NEXT };
+        return {
+          genticApp: published.app,
+          next: published.keptDraft ? NEXT + keptDraft(published.app.version) : NEXT,
+        };
       }),
     { linkedCallers },
   ),

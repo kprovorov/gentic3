@@ -798,17 +798,32 @@ it.layer(layer)("GenticApps", (it) => {
       });
 
       const edit = draftApp(scope, { ...counter("Sneaked"), appId: app.id });
-      assert.isFalse((yield* publishDuring("Approved", edit)).isError);
+      const approved = yield* publishDuring("Approved", edit);
+      assert.isFalse(approved.isError);
       const read = yield* callOk<GenticAppSourceResult>("gentic_app_read", { appId: app.id });
       assert.strictEqual(read.baseVersion, 2);
       assert.include(JSON.stringify(read.files), "Approved");
+
+      // The later edit is still there, and publishes as a change to what was just approved.
+      assert.include(JSON.stringify(approved.structuredContent), "pass baseVersion 2");
+      const readDraft = { appId: app.id, draft: true };
+      const kept = yield* callOk<GenticAppSourceResult>("gentic_app_read", readDraft, scope);
+      assert.strictEqual(kept.baseVersion, 2);
+      assert.include(JSON.stringify(kept.files), "Sneaked");
+      const stale = { appId: app.id, baseVersion: 1 };
+      assert.include(
+        yield* callRefused("gentic_app_draft", { ...stale, name: "x" }, scope),
+        "pass baseVersion 2",
+      );
+      assert.isFalse((yield* publishDuring("Sneaked", Effect.void)).isError);
+      assert.include(yield* callRefused("gentic_app_read", readDraft, scope), "has no draft");
 
       const overtake = draftApp(scopeOf(threadId), { ...counter("First"), appId: app.id }).pipe(
         Effect.flatMap((draft) => callOk("gentic_app_publish", draft)),
       );
       const late = yield* publishDuring("Late", overtake);
       assert.isTrue(late.isError);
-      assert.include(JSON.stringify(late.content), "at version 3 now");
+      assert.include(JSON.stringify(late.content), "at version 4 now");
     }),
   );
 
