@@ -28,6 +28,8 @@ export const genticAppContextMessage = (context: GenticAppContext) => ({
   type: GENTIC_APP_CONTEXT_MESSAGE,
   context,
 });
+/** What an app posts to the Gentic page the first time the user clicks, taps or types in it. */
+export const GENTIC_APP_TOUCHED_MESSAGE = "gentic-app:touched";
 
 /** The only modules an app may import, besides its own files. */
 export const GENTIC_APP_LIBRARIES = {
@@ -217,6 +219,14 @@ const report = (error) => {
 };
 addEventListener("error", (event) => report(event.error ?? event.message));
 addEventListener("unhandledrejection", (event) => report(event.reason));
+// Set up before the app's own code loads. Only the frame can see this; the Gentic page can't.
+const touches = ["pointerdown", "keydown", "input"];
+const onTouch = (event) => {
+  if (!event.isTrusted) return;
+  for (const type of touches) removeEventListener(type, onTouch, true);
+  gentic.postMessage({ type: ${JSON.stringify(GENTIC_APP_TOUCHED_MESSAGE)} }, "*");
+};
+for (const type of touches) addEventListener(type, onTouch, true);
 const themeRule = document.getElementById(${JSON.stringify(THEME_STYLE_ID)}).sheet.cssRules[0].cssRules[0].style;
 const context = new Promise((resolve) => {
   addEventListener("message", ({ source, data }) => {

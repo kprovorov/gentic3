@@ -1818,8 +1818,14 @@ const CODEX_GENTIC_MCP_SERVERS: ReadonlySet<string> = new Set([
   CODEX_GENTIC_MCP_SERVER,
   CODEX_GENTIC_DIRECT_MCP_SERVER,
 ]);
-/** These raise their own approval when one is needed; a second prompt from Codex would ask twice. */
-const GENTIC_TOOLS_THAT_ASK: ReadonlySet<string> = new Set(["gentic_app_publish"]);
+/**
+ * Publishing raises its own approval when one is needed, and drafting changes nothing the user sees,
+ * so a prompt from Codex would ask twice, or ask a scheduled run that has nobody to answer.
+ */
+const GENTIC_TOOLS_WITHOUT_CODEX_PROMPT: ReadonlySet<string> = new Set([
+  "gentic_app_draft",
+  "gentic_app_publish",
+]);
 const CODEX_DIRECT_ONLY_GENTIC_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_GENTIC_TOOLS];
 
 /**
@@ -7457,7 +7463,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   }
                 : undefined;
             if (projectApproval !== undefined) {
-              if (GENTIC_TOOLS_THAT_ASK.has(projectApproval.tool)) return acceptance;
+              if (GENTIC_TOOLS_WITHOUT_CODEX_PROMPT.has(projectApproval.tool)) return acceptance;
               const key = codexMcpToolApprovalKey(projectApproval);
               const remembered = yield* serverSettings.getSettings.pipe(
                 Effect.map((settings) =>

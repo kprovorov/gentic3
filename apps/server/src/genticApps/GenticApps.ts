@@ -1,12 +1,17 @@
 import {
+  GENTIC_APP_MAX_FILES,
   GenticApp,
+  type GenticAppDraft,
   GenticAppError,
   GenticAppId,
   type GenticAppListResult,
+  GenticAppManifest,
   type GenticAppOpenResult,
   type GenticAppSetAlwaysAllowedInput,
   type GenticAppSource,
+  type GenticAppSourceFile,
   GenticAppSourcePath,
+  type GenticAppSourceResult,
   type ThreadId,
 } from "@gentic/contracts";
 import {
@@ -32,6 +37,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
@@ -39,18 +45,32 @@ import * as Stream from "effect/Stream";
 import * as PayloadSigner from "../auth/PayloadSigner.ts";
 import * as ServerConfig from "../config.ts";
 import { rawAsset, rawAssetBytes } from "../rawAsset.ts";
+import { forkParked } from "../serverActivation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type { GenticAppApprovalResult } from "./GenticAppApprovals.ts";
 import {
   buildGenticApp,
   formatBuildProblems,
+  type GenticAppBuildProblem,
   moduleExports,
   outputPath,
 } from "./GenticAppBuild.ts";
+import {
+  MAX_SOURCE_BYTES,
+  readSourceFolder,
+  TOO_LARGE,
+  TOO_MANY_FILES,
+  walkFolder,
+} from "./GenticAppSourceFolder.ts";
 
 /** With the source size cap, bounds what a looping agent can store; far more than anyone opens. */
 const MAX_APPS = 100;
-const MAX_SOURCE_BYTES = 1_000_000;
+/** Across every thread and app. Bounds what a looping agent can store before cleanup runs. */
+const MAX_DRAFTS = 200;
+/** A draft nobody has edited for this long is abandoned. */
+const DRAFT_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+/** Some providers cut long tool results, so a read stops here and names what it left out. */
+const MAX_READ_LENGTH = 60_000;
 /** Older versions stay a while so a page still running one keeps loading its files. */
 const KEPT_VERSIONS = 20;
 /** An open app's files load with this; reopening the page mints a fresh one. */
@@ -66,33 +86,65 @@ const Manifest = Schema.Struct({
   entry: GenticAppSourcePath,
 });
 const decodeApp = Schema.decodeUnknownEffect(Schema.fromJsonString(GenticApp));
-const isGenticAppError = Schema.is(GenticAppError);
 const encodeApp = Schema.encodeEffect(Schema.fromJsonString(GenticApp));
 const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest));
 const encodeManifest = Schema.encodeEffect(Schema.fromJsonString(Manifest));
+const decodePublishableManifest = Schema.decodeUnknownEffect(GenticAppManifest);
+
+/** Kept beside the draft's files rather than among them, where an agent might edit it. */
+const DraftRecord = Schema.Struct({ appId: GenticAppId, baseVersion: Schema.Int });
+const decodeDraftRecord = Schema.decodeUnknownEffect(Schema.fromJsonString(DraftRecord));
+const encodeDraftRecord = Schema.encodeEffect(Schema.fromJsonString(DraftRecord));
 
 export class GenticApps extends Context.Service<
   GenticApps,
   {
     readonly list: () => Effect.Effect<GenticAppListResult, GenticAppError>;
     readonly subscribeList: () => Stream.Stream<GenticAppListResult, GenticAppError>;
-    /** Creates the app without an `appId`, otherwise publishes its next version. */
-    readonly publish: <E, R>(input: {
+    /** The app's running source or, with a `draftOwner`, that owner's draft of it. */
+    readonly read: (input: {
+      readonly appId: GenticAppId;
+      readonly draftOwner?: string | undefined;
+      readonly paths?: ReadonlyArray<string> | undefined;
+    }) => Effect.Effect<GenticAppSourceResult, GenticAppError>;
+    /**
+     * Changes the owner's draft: a new app without an `appId`, otherwise a copy of the version named
+     * by `baseVersion`, which must be the current one. The running app is untouched.
+     */
+    readonly writeDraft: (input: {
+      readonly owner: string;
       readonly appId?: GenticAppId | undefined;
-      readonly source: GenticAppSource;
+      readonly baseVersion?: number | undefined;
+      readonly name?: string | undefined;
+      readonly icon?: string | undefined;
+      readonly entry?: string | undefined;
+      readonly files?: ReadonlyArray<GenticAppSourceFile> | undefined;
+      readonly removeFiles?: ReadonlyArray<string> | undefined;
+    }) => Effect.Effect<GenticAppDraft, GenticAppError>;
+    /**
+     * Builds the owner's draft and makes it the running version. Refused when the app has moved on
+     * from the version the draft started from; a refusal or failed build changes nothing.
+     */
+    readonly publish: <E, R>(input: {
+      readonly owner: string;
+      readonly appId: GenticAppId;
+      readonly baseVersion: number;
       readonly threadId?: ThreadId | undefined;
       /**
-       * Runs once the source has built and before anything is saved, with the app as it is stored,
-       * or nothing for a new one. Its failure leaves the app unchanged.
+       * Runs once the draft has built and before anything is saved, with the app as it is stored, or
+       * nothing for a new one, and the name it would get. Its failure leaves the app unchanged.
        */
-      readonly approve: (
-        stored: GenticApp | undefined,
-      ) => Effect.Effect<GenticAppApprovalResult, E, R>;
+      readonly approve: (change: {
+        readonly stored: GenticApp | undefined;
+        readonly name: string;
+      }) => Effect.Effect<GenticAppApprovalResult, E, R>;
     }) => Effect.Effect<GenticApp, GenticAppError | E, R>;
     /** Whether agents may publish the app and change its data without asking the user. */
     readonly setAlwaysAllowed: (
       input: GenticAppSetAlwaysAllowedInput,
     ) => Effect.Effect<GenticApp, GenticAppError>;
+    /** Removes drafts nobody has edited for a week. Runs daily by itself. */
+    readonly removeAbandonedDrafts: Effect.Effect<void>;
     /** A URL to the app's newest version that loads without a session, for a short while. */
     readonly open: (appId: GenticAppId) => Effect.Effect<GenticAppOpenResult, GenticAppError>;
     /** Answers a request under the route prefix; `path` is what follows it. Never redirects. */
@@ -105,6 +157,29 @@ export class GenticApps extends Context.Service<
 
 const fail = (message: string, extra?: { appId?: GenticAppId | undefined; cause?: unknown }) =>
   new GenticAppError({ message, ...extra });
+
+const unknownApp = (appId: GenticAppId, cause?: unknown) =>
+  fail(`No Gentic App has id ${appId}. Call gentic_app_list.`, { appId, cause });
+
+const movedOn = (appId: GenticAppId, current: number, base: number, hasDraft: boolean) =>
+  fail(
+    `The app is at version ${current} now, but your change started from version ${base}, so it would undo someone else's work. Nothing was published. Read version ${current} with gentic_app_read, then make your changes again with gentic_app_draft and baseVersion ${current}, which starts a fresh draft.${hasDraft ? " Until then gentic_app_read with draft: true still returns your old one." : ""}`,
+    { appId },
+  );
+
+const notTheDraftsVersion = (appId: GenticAppId, base: number, named: number) =>
+  fail(
+    `Your draft started from version ${base}, not ${named}. Check it with gentic_app_read and draft: true, then pass baseVersion ${base}.`,
+    { appId },
+  );
+
+const doesNotBuild = (appId: GenticAppId, problems: ReadonlyArray<GenticAppBuildProblem>) =>
+  fail(
+    `The app did not build, so nothing was published. Fix these in the draft and publish again:\n${formatBuildProblems(problems)}`,
+    { appId },
+  );
+
+const byteLength = (text: string) => Buffer.byteLength(text, "utf8");
 
 const OFF_MESSAGE = "Gentic Apps are off. The user can turn them on in Settings, under Labs.";
 
@@ -152,14 +227,24 @@ const make = Effect.gen(function* () {
 
   const appDir = (id: string) => path.join(genticAppsDir, id);
   const versionDir = (id: string, version: number) => path.join(appDir(id), `v${version}`);
+  // Outside every app's folder, so no link to an app can reach a draft.
+  const draftsDir = path.join(genticAppsDir, "drafts");
+  const draftDir = (id: string, owner: string) =>
+    digest
+      .digestHex(Digest.sha256, new TextEncoder().encode(owner))
+      .pipe(Effect.map((hash) => path.join(draftsDir, `${id}.${hash.slice(0, 32)}`)));
 
   const readApp = (id: string) =>
     fs.readFileString(path.join(appDir(id), "app.json")).pipe(Effect.flatMap(decodeApp));
 
-  const readStoredApps = Effect.gen(function* () {
-    const ids = yield* fs
-      .readDirectory(genticAppsDir)
+  /** Empty while the folder does not exist yet. */
+  const listFolder = (dir: string) =>
+    fs
+      .readDirectory(dir)
       .pipe(Effect.catchTags({ PlatformError: () => Effect.succeed([] as ReadonlyArray<string>) }));
+
+  const readStoredApps = Effect.gen(function* () {
+    const ids = yield* listFolder(genticAppsDir);
     const apps = yield* Effect.forEach(
       ids.filter((id) => APP_ID_PATTERN.test(id)),
       // One unreadable app must not hide the others.
@@ -198,40 +283,95 @@ const make = Effect.gen(function* () {
     );
   });
 
+  const readFolder = (dir: string) =>
+    readSourceFolder(genticAppsDir, dir).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+    );
+
+  /** The files to show or change; `readFolder` instead reports what is wrong with them. */
+  const readUsableFolder = Effect.fn("GenticApps.readUsableFolder")(function* (
+    appId: GenticAppId,
+    dir: string,
+  ) {
+    const { files, problems } = yield* readFolder(dir);
+    if (problems.length === 0) return files;
+    return yield* fail(
+      `Fix these files in the draft's folder first:\n${formatBuildProblems(problems)}`,
+      { appId },
+    );
+  });
+
+  const readManifest = (dir: string) =>
+    fs.readFileString(path.join(dir, "manifest.json")).pipe(Effect.flatMap(decodeManifest));
+
+  const writeManifest = (dir: string, { name, icon, entry }: typeof Manifest.Type) =>
+    encodeManifest({ name, icon, entry }).pipe(
+      Effect.flatMap((manifest) => writeAtomically(path.join(dir, "manifest.json"), manifest)),
+    );
+
+  const writeFiles = Effect.fn("GenticApps.writeFiles")(function* (
+    dir: string,
+    files: Iterable<readonly [file: string, content: string]>,
+  ) {
+    for (const [file, content] of files) {
+      const target = path.join(dir, file);
+      yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+      yield* fs.writeFileString(target, content);
+    }
+  });
+
+  const writeSource = (dir: string, source: GenticAppSource) =>
+    writeManifest(dir, source).pipe(
+      Effect.andThen(
+        writeFiles(
+          path.join(dir, "src"),
+          source.files.map((file) => [file.path, file.content] as const),
+        ),
+      ),
+    );
+
+  /** Fills a staging folder, then moves it into place, so a folder is there whole or not at all. */
+  const writeFolder = Effect.fn("GenticApps.writeFolder")(function* <E, R>(
+    destination: string,
+    fill: (staging: string) => Effect.Effect<void, E, R>,
+  ) {
+    const staging = path.join(path.dirname(destination), `.staging-${yield* random.uuidV4()}`);
+    yield* fs.makeDirectory(staging, { recursive: true }).pipe(
+      Effect.andThen(fill(staging)),
+      Effect.andThen(fs.remove(destination, { recursive: true, force: true })),
+      Effect.andThen(fs.rename(staging, destination)),
+      Effect.tapError(() =>
+        fs.remove(staging, { recursive: true, force: true }).pipe(Effect.ignore),
+      ),
+    );
+  });
+
   const writeVersion = Effect.fn("GenticApps.writeVersion")(function* (
     id: string,
     version: number,
     source: GenticAppSource,
     modules: ReadonlyMap<string, string>,
   ) {
-    const destination = versionDir(id, version);
-    const staging = path.join(appDir(id), `.staging-${yield* random.uuidV4()}`);
-    const write = Effect.gen(function* () {
-      const manifest = yield* encodeManifest({
-        name: source.name,
-        icon: source.icon,
-        entry: source.entry,
-      });
-      yield* fs.makeDirectory(staging, { recursive: true });
-      yield* fs.writeFileString(path.join(staging, "manifest.json"), `${manifest}\n`);
-      const files = [
-        ...source.files.map((file) => ({ dir: "src", file: file.path, content: file.content })),
-        ...[...modules].map(([file, content]) => ({ dir: "build", file, content })),
-      ];
-      for (const { dir, file, content } of files) {
-        const target = path.join(staging, dir, file);
-        yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-        yield* fs.writeFileString(target, content);
-      }
-      yield* fs.remove(destination, { recursive: true, force: true });
-      yield* fs.rename(staging, destination);
-    });
-    yield* write.pipe(
-      Effect.tapError(() =>
-        fs.remove(staging, { recursive: true, force: true }).pipe(Effect.ignore),
+    yield* writeFolder(versionDir(id, version), (staging) =>
+      writeSource(staging, source).pipe(
+        Effect.andThen(writeFiles(path.join(staging, "build"), modules)),
       ),
     );
   });
+
+  /** Every write to an app or a draft goes through here, one at a time. */
+  const exclusively =
+    (failure: string) =>
+    <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E | GenticAppError, R>) =>
+      writes
+        .withPermits(1)(effect)
+        .pipe(
+          Effect.catchIf(
+            (error): error is Exclude<E, GenticAppError> => error._tag !== "GenticAppError",
+            (cause) => Effect.fail(fail(failure, { cause })),
+          ),
+        );
 
   const pruneVersions = (id: string, current: number) =>
     fs.readDirectory(appDir(id)).pipe(
@@ -248,12 +388,10 @@ const make = Effect.gen(function* () {
       Effect.ignore,
     );
 
-  const readKnownApp = (appId: GenticAppId) => {
-    const missing = fail(`No Gentic App has id ${appId}. Call gentic_app_list.`, { appId });
-    return APP_ID_PATTERN.test(appId)
-      ? readApp(appId).pipe(Effect.mapError(() => missing))
-      : Effect.fail(missing);
-  };
+  const readKnownApp = (appId: GenticAppId) =>
+    APP_ID_PATTERN.test(appId)
+      ? readApp(appId).pipe(Effect.mapError((cause) => unknownApp(appId, cause)))
+      : Effect.fail(unknownApp(appId));
 
   const writeApp = (app: GenticApp) =>
     encodeApp(app).pipe(
@@ -261,18 +399,14 @@ const make = Effect.gen(function* () {
     );
 
   // Uninterruptible so a cancelled call cannot leave a change on disk without telling clients.
-  const commit = <E extends { readonly _tag: string }>(save: Effect.Effect<GenticApp, E>) =>
-    writes
-      .withPermits(1)(save)
-      .pipe(
-        Effect.mapError((error): GenticAppError =>
-          isGenticAppError(error)
-            ? error
-            : fail("Could not save the Gentic App.", { cause: error }),
-        ),
-        Effect.tap(() => PubSub.publish(changes, undefined)),
-        Effect.uninterruptible,
-      );
+  const commit = <E extends { readonly _tag: string }>(
+    save: Effect.Effect<GenticApp, E | GenticAppError>,
+  ) =>
+    save.pipe(
+      exclusively("Could not save the Gentic App."),
+      Effect.tap(() => PubSub.publish(changes, undefined)),
+      Effect.uninterruptible,
+    );
 
   const setAlwaysAllowed = Effect.fn("GenticApps.setAlwaysAllowed")(function* ({
     appId,
@@ -288,42 +422,251 @@ const make = Effect.gen(function* () {
     );
   });
 
-  const publish: GenticApps["Service"]["publish"] = Effect.fn("GenticApps.publish")(function* ({
+  const readDraft = Effect.fn("GenticApps.readDraft")(function* (id: string, owner: string) {
+    const dir = yield* draftDir(id, owner);
+    const record = yield* fs
+      .readFileString(path.join(dir, "draft.json"))
+      .pipe(Effect.flatMap(decodeDraftRecord), Effect.option);
+    return record._tag === "Some" ? { dir, baseVersion: record.value.baseVersion } : undefined;
+  });
+
+  /** The app's version, or 0 while it exists only as this owner's draft. */
+  const currentVersion = Effect.fn("GenticApps.currentVersion")(function* (
+    appId: GenticAppId,
+    draft: { readonly baseVersion: number } | undefined,
+  ) {
+    return yield* readKnownApp(appId).pipe(
+      Effect.map(({ version }) => version),
+      Effect.catch((error) => (draft?.baseVersion === 0 ? Effect.succeed(0) : Effect.fail(error))),
+    );
+  });
+
+  const read = Effect.fn("GenticApps.read")(
+    function* ({ appId, draftOwner, paths }: Parameters<GenticApps["Service"]["read"]>[0]) {
+      yield* requireEnabled;
+      if (!APP_ID_PATTERN.test(appId)) return yield* unknownApp(appId);
+      const draft = draftOwner === undefined ? undefined : yield* readDraft(appId, draftOwner);
+      if (draftOwner !== undefined && draft === undefined) {
+        return yield* fail("This thread has no draft of that app.", { appId });
+      }
+      const baseVersion = draft?.baseVersion ?? (yield* readKnownApp(appId)).version;
+      const dir = draft?.dir ?? versionDir(appId, baseVersion);
+      const manifest = yield* readManifest(dir);
+      const files = yield* readUsableFolder(appId, path.join(dir, "src"));
+      const missing = paths?.filter((wanted) => !files.some((file) => file.path === wanted)) ?? [];
+      if (missing.length > 0) {
+        return yield* fail(`The app has no file ${missing.join(", ")}.`, { appId });
+      }
+      const wanted =
+        paths === undefined ? files : files.filter((file) => paths.includes(file.path));
+      const included: Array<GenticAppSourceFile> = [];
+      const omitted: Array<string> = [];
+      let length = 0;
+      for (const file of wanted) {
+        length += file.content.length;
+        // The first file always fits, so asking for one file at a time reads any app.
+        if (included.length > 0 && length > MAX_READ_LENGTH) omitted.push(file.path);
+        else included.push(file);
+      }
+      return { appId, baseVersion, ...manifest, files: included, omitted };
+    },
+    Effect.catchIf(
+      (error) => error._tag !== "GenticAppError",
+      (cause) => Effect.fail(fail("Could not read the Gentic App.", { cause })),
+    ),
+  );
+
+  /** A new draft holding `source`, replacing any older draft of the same app by the same owner. */
+  const startDraft = Effect.fn("GenticApps.startDraft")(function* (
+    dir: string,
+    record: typeof DraftRecord.Type,
+    source: GenticAppSource,
+  ) {
+    const drafts = yield* listFolder(draftsDir);
+    if (drafts.length >= MAX_DRAFTS && !drafts.includes(path.basename(dir))) {
+      return yield* fail(
+        `There are already ${MAX_DRAFTS} drafts. Publish some; ones left alone for a week are removed.`,
+      );
+    }
+    const draft = yield* encodeDraftRecord(record);
+    yield* writeFolder(dir, (staging) =>
+      writeSource(staging, source).pipe(
+        Effect.andThen(fs.writeFileString(path.join(staging, "draft.json"), draft)),
+      ),
+    );
+  });
+
+  const applyDraftChange = Effect.fn("GenticApps.applyDraftChange")(function* ({
+    owner,
     appId,
-    source,
+    baseVersion,
+    name,
+    icon,
+    entry,
+    files = [],
+    removeFiles = [],
+  }: Parameters<GenticApps["Service"]["writeDraft"]>[0]) {
+    let id: GenticAppId;
+    let base = 0;
+    let draft: { readonly dir: string } | undefined;
+    let replaced: number | undefined;
+    let manifest: typeof Manifest.Type;
+    let existing: ReadonlyArray<GenticAppSourceFile> = [];
+    if (appId === undefined) {
+      if (name === undefined || icon === undefined || entry === undefined || files.length === 0) {
+        return yield* fail(
+          "A new app needs name, icon, entry and files. To change an app, pass its appId.",
+        );
+      }
+      id = GenticAppId.make(yield* random.uuidV4());
+      manifest = { name, icon, entry };
+    } else {
+      id = appId;
+      const own = yield* readDraft(id, owner);
+      const current = yield* currentVersion(id, own);
+      if (baseVersion === undefined) {
+        return yield* fail(
+          "To change an app, pass baseVersion: the version gentic_app_read or gentic_app_draft gave you.",
+          { appId },
+        );
+      }
+      if (baseVersion !== current) {
+        return yield* own?.baseVersion === current
+          ? notTheDraftsVersion(id, current, baseVersion)
+          : movedOn(id, current, baseVersion, own !== undefined);
+      }
+      base = baseVersion;
+      // A draft of an older version can never be published, so it gives way to a fresh one.
+      if (own?.baseVersion === base) draft = own;
+      else replaced = own?.baseVersion;
+      const from = draft?.dir ?? versionDir(id, base);
+      const stored = yield* readManifest(from);
+      manifest = {
+        name: name ?? stored.name,
+        icon: icon ?? stored.icon,
+        entry: entry ?? stored.entry,
+      };
+      existing = yield* readUsableFolder(id, path.join(from, "src"));
+    }
+    const merged = new Map(existing.map((file) => [file.path, file.content]));
+    for (const file of removeFiles) merged.delete(file);
+    for (const file of files) merged.set(file.path, file.content);
+    if (merged.size > GENTIC_APP_MAX_FILES) {
+      return yield* fail(TOO_MANY_FILES, { appId });
+    }
+    const size = [...merged.values()].reduce((total, content) => total + byteLength(content), 0);
+    if (size > MAX_SOURCE_BYTES) {
+      return yield* fail(TOO_LARGE, { appId });
+    }
+    const dir = draft?.dir ?? (yield* draftDir(id, owner));
+    const src = path.join(dir, "src");
+    if (draft === undefined) {
+      yield* startDraft(
+        dir,
+        { appId: id, baseVersion: base },
+        { ...manifest, files: [...merged].map(([file, content]) => ({ path: file, content })) },
+      );
+    } else {
+      // In place, so an agent also editing the folder directly keeps its other files.
+      for (const file of removeFiles) {
+        if (!merged.has(file)) yield* fs.remove(path.join(src, file), { force: true });
+      }
+      yield* writeFiles(
+        src,
+        files.map((file) => [file.path, file.content] as const),
+      );
+      yield* writeManifest(dir, manifest);
+    }
+    return {
+      appId: id,
+      baseVersion: base,
+      ...manifest,
+      dir: src,
+      files: [...merged.keys()].toSorted(),
+      ...(replaced === undefined
+        ? {}
+        : {
+            replacedDraft: `This took the place of your unpublished draft from version ${replaced}. Its changes are gone, so make them again if they still matter.`,
+          }),
+    };
+  });
+
+  const writeDraft: GenticApps["Service"]["writeDraft"] = Effect.fn("GenticApps.writeDraft")(
+    function* (input) {
+      yield* requireEnabled;
+      return yield* applyDraftChange(input).pipe(exclusively("Could not save the draft."));
+    },
+  );
+
+  /** The owner's draft, built, once it is known to start from the running version. */
+  const buildDraft = Effect.fn("GenticApps.buildDraft")(function* ({
+    owner,
+    appId,
+    baseVersion,
+  }: {
+    readonly owner: string;
+    readonly appId: GenticAppId;
+    readonly baseVersion: number;
+  }) {
+    const draft = APP_ID_PATTERN.test(appId) ? yield* readDraft(appId, owner) : undefined;
+    const current = yield* currentVersion(appId, draft);
+    if (draft === undefined) {
+      return yield* fail(
+        "This thread has no draft of that app. Write one with gentic_app_draft first.",
+        { appId },
+      );
+    }
+    if (draft.baseVersion !== current) {
+      return yield* movedOn(appId, current, draft.baseVersion, true);
+    }
+    if (baseVersion !== current) {
+      return yield* notTheDraftsVersion(appId, current, baseVersion);
+    }
+    const { files, problems } = yield* readFolder(path.join(draft.dir, "src"));
+    if (problems.length > 0) return yield* doesNotBuild(appId, problems);
+    const manifest = yield* readManifest(draft.dir).pipe(
+      Effect.flatMap(decodePublishableManifest),
+      Effect.mapError((cause) =>
+        fail("The draft's name, icon or entry is not valid. Set it with gentic_app_draft.", {
+          appId,
+          cause,
+        }),
+      ),
+    );
+    const source: GenticAppSource = { ...manifest, files };
+    const built = buildGenticApp({ ...source, libraryExports });
+    if (built._tag === "Failed") return yield* doesNotBuild(appId, built.problems);
+    const stored = current === 0 ? undefined : yield* readApp(appId);
+    return { dir: draft.dir, source, modules: built.modules, stored };
+  });
+
+  const publish: GenticApps["Service"]["publish"] = Effect.fn("GenticApps.publish")(function* ({
+    owner,
+    appId,
+    baseVersion,
     threadId,
     approve,
   }) {
     yield* requireEnabled;
-    const stored = appId === undefined ? undefined : yield* readKnownApp(appId);
-    const size = source.files.reduce((total, file) => total + file.content.length, 0);
-    if (size > MAX_SOURCE_BYTES) {
-      return yield* fail("The app's files come to over 1 MB. Make it smaller.", { appId });
-    }
-    const built = buildGenticApp({ ...source, libraryExports });
-    if (built._tag === "Failed") {
-      return yield* fail(`The app did not build:\n${formatBuildProblems(built.problems)}`, {
-        appId,
-      });
-    }
-    const approval = yield* approve(stored);
-    // The user may have taken a while to answer.
+    const { dir, source, modules, stored } = yield* buildDraft({ owner, appId, baseVersion }).pipe(
+      exclusively("Could not read the draft."),
+    );
+    const approval = yield* approve({ stored, name: source.name });
+    // The user may have taken a while to answer. What they approved is what was built above, so the
+    // draft is not read again, but the app may have moved on.
     yield* requireEnabled;
     const save = Effect.gen(function* () {
-      const now = DateTime.formatIso(yield* DateTime.now);
-      let previous: GenticApp | undefined;
-      if (appId !== undefined) {
-        previous = yield* readKnownApp(appId);
-      } else {
-        if ((yield* readStoredApps).length >= MAX_APPS) {
-          return yield* fail(`There are already ${MAX_APPS} Gentic Apps. Update one instead.`);
-        }
+      const current = yield* currentVersion(appId, { baseVersion });
+      if (current !== baseVersion) return yield* movedOn(appId, current, baseVersion, true);
+      const previous = current === 0 ? undefined : yield* readApp(appId);
+      if (previous === undefined && (yield* readStoredApps).length >= MAX_APPS) {
+        return yield* fail(`There are already ${MAX_APPS} Gentic Apps. Update one instead.`);
       }
-      const id = previous?.id ?? GenticAppId.make(yield* random.uuidV4());
-      const version = (previous?.version ?? 0) + 1;
+      const now = DateTime.formatIso(yield* DateTime.now);
+      const version = current + 1;
       const threadLink = threadId ?? previous?.threadId;
       const app: GenticApp = {
-        id,
+        id: appId,
         name: source.name,
         icon: source.icon,
         version,
@@ -334,14 +677,51 @@ const make = Effect.gen(function* () {
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       };
-      yield* fs.makeDirectory(appDir(id), { recursive: true });
-      yield* writeVersion(id, version, source, built.modules);
+      yield* fs.makeDirectory(appDir(appId), { recursive: true });
+      yield* writeVersion(appId, version, source, modules);
       yield* writeApp(app);
-      yield* pruneVersions(id, version);
+      yield* pruneVersions(appId, version);
+      yield* fs.remove(dir, { recursive: true, force: true }).pipe(Effect.ignore);
       return app;
     });
     return yield* commit(save);
   });
+
+  /** Looks at every file, because editing one does not touch the folder. */
+  const editedSince = Effect.fn("GenticApps.editedSince")(function* (dir: string, since: number) {
+    const isRecent = ({ mtime }: FileSystem.File.Info) =>
+      mtime._tag === "Some" && mtime.value.getTime() >= since;
+    let edited = isRecent(yield* fs.stat(dir));
+    yield* walkFolder(dir, ({ info }) => {
+      edited ||= info !== undefined && isRecent(info);
+      return Effect.succeed(!edited);
+    }).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+    );
+    return edited;
+  });
+
+  const removeAbandonedDrafts = Effect.gen(function* () {
+    const since = (yield* Clock.currentTimeMillis) - DRAFT_IDLE_MS;
+    const drafts = yield* listFolder(draftsDir);
+    yield* Effect.forEach(
+      drafts.map((draft) => path.join(draftsDir, draft)),
+      // One lock per draft, so a publish never waits for the whole sweep.
+      (dir) =>
+        editedSince(dir, since).pipe(
+          Effect.flatMap((edited) =>
+            edited ? Effect.void : fs.remove(dir, { recursive: true, force: true }),
+          ),
+          writes.withPermits(1),
+          Effect.catch((cause) =>
+            Effect.logWarning("Could not clean up a Gentic App draft.", { cause }),
+          ),
+        ),
+      { discard: true },
+    );
+  }).pipe(Effect.withSpan("GenticApps.removeAbandonedDrafts"));
+  yield* forkParked(removeAbandonedDrafts.pipe(Effect.repeat(Schedule.spaced("1 day"))));
 
   // A token names one version of one app and when it stops working; the signature makes it the
   // only way in, since an opaque-origin frame sends no cookies.
@@ -406,9 +786,7 @@ const make = Effect.gen(function* () {
     if (kind === "w" && rest.length === 0) return genticAppWrapperResponse(location.appDir);
     if (kind !== "s") return notFound;
     const dir = versionDir(access.id, access.version);
-    const manifest = yield* fs
-      .readFileString(path.join(dir, "manifest.json"))
-      .pipe(Effect.flatMap(decodeManifest), Effect.option);
+    const manifest = yield* readManifest(dir).pipe(Effect.option);
     if (manifest._tag === "None") return notFound;
     if (file === "index.html")
       return yield* Effect.promise(() => genticAppDocumentResponse(location));
@@ -426,8 +804,11 @@ const make = Effect.gen(function* () {
   return GenticApps.of({
     list,
     subscribeList,
+    read,
+    writeDraft,
     publish,
     setAlwaysAllowed,
+    removeAbandonedDrafts,
     open,
     serve: serveRequest,
   });

@@ -8179,6 +8179,23 @@
       }
     ]
   ],
+  "e8aa9d53ed003166": [
+    ["count", "plural", { "one": ["Przygotowano wersję roboczą Gentic App ", ["count"], " raz"], "few": ["Przygotowano wersje robocze Gentic Apps ", ["count"], " razy"], "many": ["Przygotowano wersje robocze Gentic Apps ", ["count"], " razy"], "other": ["Przygotowano wersje robocze Gentic Apps ", ["count"], " razy"] }]
+  ],
+  "12a2eac43366f68f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano przygotować wersję roboczą Gentic App ", ["count"], " raz"],
+        "few": ["Próbowano przygotować wersje robocze Gentic Apps ", ["count"], " razy"],
+        "many": ["Próbowano przygotować wersje robocze Gentic Apps ", ["count"], " razy"],
+        "other": ["Próbowano przygotować wersje robocze Gentic Apps ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "59d2b6b1bd214c35": [["count", "plural", { "one": ["Odczytano Gentic App ", ["count"], " raz"], "few": ["Odczytano Gentic Apps ", ["count"], " razy"], "many": ["Odczytano Gentic Apps ", ["count"], " razy"], "other": ["Odczytano Gentic Apps ", ["count"], " razy"] }]],
+  "b712522f4469dc04": [["count", "plural", { "one": ["Próbowano odczytać Gentic App ", ["count"], " raz"], "few": ["Próbowano odczytać Gentic Apps ", ["count"], " razy"], "many": ["Próbowano odczytać Gentic Apps ", ["count"], " razy"], "other": ["Próbowano odczytać Gentic Apps ", ["count"], " razy"] }]],
   "951d96d222a1b10b": [["count", "plural", { "one": ["Opublikowano Gentic App ", ["count"], " raz"], "few": ["Opublikowano Gentic Apps ", ["count"], " razy"], "many": ["Opublikowano Gentic Apps ", ["count"], " razy"], "other": ["Opublikowano Gentic Apps ", ["count"], " razy"] }]],
   "859fd0c5de2f16b9": [["count", "plural", { "one": ["Próbowano opublikować Gentic App ", ["count"], " raz"], "few": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "many": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"], "other": ["Próbowano opublikować Gentic Apps ", ["count"], " razy"] }]],
   "2b1c43c426da245a": [["count", "plural", { "one": ["Wyświetlono listę Gentic Apps ", ["count"], " raz"], "few": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "many": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"], "other": ["Wyświetlono listę Gentic Apps ", ["count"], " razy"] }]],

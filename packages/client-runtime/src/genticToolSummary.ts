@@ -1643,6 +1643,52 @@ export function summarizeGenticToolCalls(
           );
       break;
     }
+    case "app-draft": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Drafted a Gentic App ${{ count }} time`,
+                other: part`Drafted Gentic Apps ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to draft a Gentic App ${{ count }} time`,
+                other: part`Tried to draft Gentic Apps ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "app-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read a Gentic App ${{ count }} time`,
+                other: part`Read Gentic Apps ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read a Gentic App ${{ count }} time`,
+                other: part`Tried to read Gentic Apps ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "app-publish": {
       const count = selected.length;
       label = done

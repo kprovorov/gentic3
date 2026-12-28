@@ -1,8 +1,10 @@
+import { type GenticAppLoad, genticAppUpdate } from "@gentic/client-runtime/gentic-apps/frame";
 import { resolveAssetUrl } from "@gentic/client-runtime/state/assets";
 import { type EnvironmentId, GenticAppId } from "@gentic/contracts";
 import { Link } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { T, useGT } from "gt-react";
+import { RotateCwIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { isElectron } from "~/env";
@@ -55,23 +57,29 @@ export function GenticAppPage(props: {
     setReloadedAt(Date.now());
     opened.refresh();
   };
-  // A reconnect briefly empties the queries above. The running frame stays until a new version or
-  // reload has its own link, so the user keeps what they did in the app.
-  const [shown, setShown] = useState<{ readonly key: string; readonly src: string }>();
-  const frameKey = app === undefined ? undefined : `${app.id}:${app.version}:${reloadedAt}`;
-  if (frameKey !== undefined && src !== null && shown?.key !== frameKey) {
-    setShown({ key: frameKey, src });
+  // A reconnect briefly empties the queries above. The running frame stays until its replacement
+  // has its own link, so the user keeps what they did in the app.
+  const [shown, setShown] = useState<GenticAppLoad & { readonly src: string }>();
+  const [touched, setTouched] = useState(false);
+  const update =
+    app === undefined
+      ? { load: false, offer: false }
+      : genticAppUpdate({ shown, latest: { version: app.version, reloadedAt }, touched });
+  if (app !== undefined && update.load && src !== null) {
+    setShown({ version: app.version, reloadedAt, src });
+    setTouched(false);
   }
   const goneForGood = settings?.genticAppsEnabled === false || (apps.data !== null && !app);
 
   let body: ReactNode;
-  if (shown !== undefined && shown.key.startsWith(`${appId}:`) && !goneForGood) {
+  if (shown !== undefined && !goneForGood) {
     body = (
       <GenticAppFrame
-        key={shown.key}
+        key={`${shown.version}:${shown.reloadedAt}`}
         src={shown.src}
         title={app?.name ?? gt`Gentic App`}
         onReload={reload}
+        onTouched={() => setTouched(true)}
       />
     );
   } else if (settings === undefined) {
@@ -127,11 +135,19 @@ export function GenticAppPage(props: {
               </h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
-          {app === undefined || goneForGood ? null : (
-            <div className="ms-auto shrink-0">
-              <GenticAppApprovalControl environmentId={props.environmentId} app={app} />
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            <div role="status">
+              {update.offer && !goneForGood ? (
+                <Button variant="outline" size="sm" onClick={reload}>
+                  <RotateCwIcon aria-hidden />
+                  <T>Updated, reload</T>
+                </Button>
+              ) : null}
             </div>
-          )}
+            {app === undefined || goneForGood ? null : (
+              <GenticAppApprovalControl environmentId={props.environmentId} app={app} />
+            )}
+          </div>
         </WorkspacePageHeader>
         {body}
       </div>

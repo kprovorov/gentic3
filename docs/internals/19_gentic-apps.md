@@ -16,6 +16,16 @@ Three things CSP on the app document does not cover, and what covers them:
 
 The route is unauthenticated because an opaque-origin frame can't send credentials. Access is a signed token in the path instead, bound to one app version and expiring, minted only through the authenticated `genticApps.open` RPC (guests can't call it). The browser test in [`GenticAppFrame.browser.test.tsx`](../../apps/web/src/components/genticApps/GenticAppFrame.browser.test.tsx) runs a hostile app against these exact policies; change them only with that test passing.
 
+## Changing an app
+
+An app never has a half-finished state the user can see. Agents write a **draft**, one per thread and app, and publishing builds it, saves it as the next version and switches the app to it in one step. A failed build or a refused publish leaves the running version alone. Drafts live outside every app's folder, so nothing under the route can serve one.
+
+A draft records the version it was copied from, and publishing is refused when the app has moved on. The check uses that record, not only the version the agent names: otherwise an agent told "the app is at version 5" could name 5 and publish its old draft over someone else's work. The way on is a fresh draft from the current version. When the user has to approve a publish, they approve what was built before the question: the draft is not read again, because the agent could have edited it while they decided.
+
+An agent whose own access allows it may edit the draft's files directly, so a draft on disk is untrusted input. Publishing checks it again and refuses links, which would have the server read, and then serve, a file the agent only pointed at. Never list a draft with a recursive `readDirectory`: it follows links, and a few that point back at the folder keep it busy while it holds the write lock. Abandoned drafts are removed; age comes from the files, because editing one does not touch its folder.
+
+An open app reloads to a new version by itself only until the user has clicked or typed in it, since a reload would lose what they were doing. The Gentic page can't see input inside an opaque-origin frame, so Gentic's boot script reports the first one. The app could suppress or fake that report, but it decides only whether that app's own frame reloads or shows a button; never base anything else on it.
+
 ## Known gap
 
 An app can still cause DNS lookups, and in some browsers bare connection attempts, to names it picks, and hide its own data in those names. Nothing comes back, and it can't reach Gentic, files or other apps this way. No page policy or script stops it. The maintainer accepted this gap, so Gentic Apps stay in Labs with a warning next to the toggle. Never claim apps can't send data out, in UI copy, tool descriptions or docs.

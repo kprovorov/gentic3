@@ -60,7 +60,9 @@ export type GenticMcpToolSummaryAction =
   | "widget-set"
   | "widget-list"
   | "widget-delete"
+  | "app-draft"
   | "app-publish"
+  | "app-read"
   | "app-list"
   | "mcp-server-list"
   | "mcp-server-update"
@@ -487,6 +489,8 @@ const GENTIC_MCP_TOOL_DEFINITIONS = {
     ["Delete", "Deleting", "Deleted", "a Home Screen widget"],
     "widget-delete",
   ),
+  gentic_app_draft: tool(["Draft", "Drafting", "Drafted", "a Gentic App"], "app-draft"),
+  gentic_app_read: tool(["Read", "Reading", "Read", "a Gentic App"], "app-read"),
   gentic_app_publish: tool(["Publish", "Publishing", "Published", "a Gentic App"], "app-publish"),
   gentic_app_list: tool(["List", "Listing", "Listed", "Gentic Apps"], "app-list"),
   gentic_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),

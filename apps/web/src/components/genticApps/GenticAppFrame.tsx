@@ -39,12 +39,14 @@ const postContext = (frame: HTMLIFrameElement | null, context: GenticAppContext)
 /**
  * Runs a Gentic App. The frame loads a Gentic-owned wrapper page that holds the app in its own
  * opaque-origin frame; see docs/internals/19_gentic-apps.md. Only that inner frame may report a
- * failure.
+ * failure or that the user touched it.
  */
 export function GenticAppFrame(props: {
   readonly src: string;
   readonly title: string;
   readonly onReload: () => void;
+  /** The user clicked or typed in the app for the first time since it loaded. */
+  readonly onTouched: () => void;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [failure, setFailure] = useState<string>();
@@ -55,6 +57,7 @@ export function GenticAppFrame(props: {
     if (app === undefined || event.source !== app) return;
     const message = readGenticAppMessage(event.data);
     if (message?.type === "ready") postContext(frameRef.current, context);
+    if (message?.type === "touched") props.onTouched();
     if (message?.type === "error") setFailure((current) => current ?? message.message);
   });
   // oxlint-disable-next-line gentic/no-unreasoned-state-sync -- listens for the app frame's messages and stops on cleanup

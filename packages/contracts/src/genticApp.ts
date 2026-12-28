@@ -23,28 +23,67 @@ export const GenticAppSourcePath = Schema.String.check(
   Schema.isMaxLength(200),
 );
 
+/** The most characters one source file can have. */
+export const GENTIC_APP_MAX_FILE_LENGTH = 200_000;
+
 export const GenticAppSourceFile = Schema.Struct({
   path: GenticAppSourcePath,
-  content: Schema.String.check(Schema.isMaxLength(200_000)),
+  content: Schema.String.check(Schema.isMaxLength(GENTIC_APP_MAX_FILE_LENGTH)),
 });
 export type GenticAppSourceFile = typeof GenticAppSourceFile.Type;
 
-/** What an agent publishes: the manifest and every source file. */
-export const GenticAppSource = Schema.Struct({
+export const GenticAppManifest = Schema.Struct({
   name: GenticAppName,
   icon: GenticAppIcon,
   entry: GenticAppSourcePath.annotate({
     description: "The file whose default export is the app's root component.",
   }),
-  files: Schema.Array(GenticAppSourceFile).check(Schema.isMinLength(1), Schema.isMaxLength(50)),
 });
-export type GenticAppSource = typeof GenticAppSource.Type;
+export type GenticAppManifest = typeof GenticAppManifest.Type;
+
+/** The most files one app can have. */
+export const GENTIC_APP_MAX_FILES = 50;
+
+/** Everything a version is built from: the manifest and every source file. */
+export interface GenticAppSource extends GenticAppManifest {
+  readonly files: ReadonlyArray<GenticAppSourceFile>;
+}
+
+/** An app's source as an agent reads it. */
+export const GenticAppSourceResult = Schema.Struct({
+  appId: GenticAppId,
+  /** The version this source is, or for a draft, started from. A change to it names this version. */
+  baseVersion: Schema.Int,
+  name: Schema.String,
+  icon: Schema.String,
+  entry: Schema.String,
+  files: Schema.Array(Schema.Struct({ path: Schema.String, content: Schema.String })),
+  /** Files left out to keep the result short; ask for them by path. */
+  omitted: Schema.Array(Schema.String),
+});
+export type GenticAppSourceResult = typeof GenticAppSourceResult.Type;
+
+/** One thread's private copy of an app, before it is published. */
+export const GenticAppDraft = Schema.Struct({
+  appId: GenticAppId,
+  /** The published version the draft started from; 0 for an app not published yet. */
+  baseVersion: Schema.Int,
+  name: Schema.String,
+  icon: Schema.String,
+  entry: Schema.String,
+  /** The folder holding the draft's files, on the environment's machine. */
+  dir: Schema.String,
+  files: Schema.Array(Schema.String),
+  /** Set when this took the place of unpublished work, so the agent knows to redo it. */
+  replacedDraft: Schema.optionalKey(Schema.String),
+});
+export type GenticAppDraft = typeof GenticAppDraft.Type;
 
 export const GenticApp = Schema.Struct({
   id: GenticAppId,
   name: TrimmedNonEmptyString,
   icon: TrimmedNonEmptyString,
-  /** Goes up by one with each publish; clients reload the app when it changes. */
+  /** Goes up by one with each publish; clients with the app open reload it or offer to. */
   version: Schema.Int,
   /** The thread that last published it, kept only as a link. */
   threadId: Schema.optional(ThreadId),
