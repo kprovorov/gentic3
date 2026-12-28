@@ -8005,6 +8005,16 @@
       }
     ]
   ],
+  "e8aa9d53ed003166": [["count", "plural", { "one": ["Черновик Gentic App подготовлен ", ["count"], " раз"], "few": ["Черновики Gentic Apps подготовлены ", ["count"], " раза"], "many": ["Черновики Gentic Apps подготовлены ", ["count"], " раз"], "other": ["Черновики Gentic Apps подготовлены ", ["count"], " раза"] }]],
+  "12a2eac43366f68f": [
+    [
+      "count",
+      "plural",
+      { "one": ["Попытка подготовить черновик Gentic App: ", ["count"], " раз"], "few": ["Попытки подготовить черновики Gentic Apps: ", ["count"], " раза"], "many": ["Попытки подготовить черновики Gentic Apps: ", ["count"], " раз"], "other": ["Попытки подготовить черновики Gentic Apps: ", ["count"], " раза"] }
+    ]
+  ],
+  "59d2b6b1bd214c35": [["count", "plural", { "one": ["Gentic App прочитано ", ["count"], " раз"], "few": ["Gentic Apps прочитаны ", ["count"], " раза"], "many": ["Gentic Apps прочитаны ", ["count"], " раз"], "other": ["Gentic Apps прочитаны ", ["count"], " раза"] }]],
+  "b712522f4469dc04": [["count", "plural", { "one": ["Попытка прочитать Gentic App: ", ["count"], " раз"], "few": ["Попытки прочитать Gentic Apps: ", ["count"], " раза"], "many": ["Попытки прочитать Gentic Apps: ", ["count"], " раз"], "other": ["Попытки прочитать Gentic Apps: ", ["count"], " раза"] }]],
   "951d96d222a1b10b": [["count", "plural", { "one": ["Gentic App опубликовано ", ["count"], " раз"], "few": ["Gentic Apps опубликованы ", ["count"], " раза"], "many": ["Gentic Apps опубликованы ", ["count"], " раз"], "other": ["Gentic Apps опубликованы ", ["count"], " раза"] }]],
   "859fd0c5de2f16b9": [["count", "plural", { "one": ["Попытка опубликовать Gentic App: ", ["count"], " раз"], "few": ["Попытки опубликовать Gentic Apps: ", ["count"], " раза"], "many": ["Попытки опубликовать Gentic Apps: ", ["count"], " раз"], "other": ["Попытки опубликовать Gentic Apps: ", ["count"], " раза"] }]],
   "2b1c43c426da245a": [["count", "plural", { "one": ["Список Gentic Apps получен ", ["count"], " раз"], "few": ["Список Gentic Apps получен ", ["count"], " раза"], "many": ["Список Gentic Apps получен ", ["count"], " раз"], "other": ["Список Gentic Apps получен ", ["count"], " раза"] }]],

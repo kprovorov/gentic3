@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
@@ -40,10 +41,22 @@ const hits = async () => (await (await fetch(`${PREFIX}/hits`)).json()) as Array
 describe("GenticAppFrame", () => {
   it("keeps a hostile app from reaching Gentic, the network or another app", async () => {
     using messages = listen();
+    const touchedHostile = vi.fn();
+    const touchedBenign = vi.fn();
     await using screen = await render(
       <div className="flex h-[480px] flex-col">
-        <GenticAppFrame src={`${PREFIX}/w/hostile`} title="Hostile" onReload={() => {}} />
-        <GenticAppFrame src={`${PREFIX}/w/benign`} title="Benign" onReload={() => {}} />
+        <GenticAppFrame
+          src={`${PREFIX}/w/hostile`}
+          title="Hostile"
+          onReload={() => {}}
+          onTouched={touchedHostile}
+        />
+        <GenticAppFrame
+          src={`${PREFIX}/w/benign`}
+          title="Benign"
+          onReload={() => {}}
+          onTouched={touchedBenign}
+        />
       </div>,
     );
 
@@ -61,6 +74,12 @@ describe("GenticAppFrame", () => {
     // The hostile app's own frame takes its crash report; the other app's frame does not.
     await expect.element(screen.getByText("spoofed by hostile")).toBeVisible();
     expect(screen.getByRole("alert").elements()).toHaveLength(1);
+
+    // A real click inside the app reaches Gentic, which then won't reload the app by itself.
+    expect(touchedBenign).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTitle("Benign"));
+    await vi.waitFor(() => expect(touchedBenign).toHaveBeenCalledTimes(1));
+    expect(touchedHostile).not.toHaveBeenCalled();
 
     // The same app with no wrapper, policy or prelude: each attempt above gets through.
     const control = document.createElement("iframe");

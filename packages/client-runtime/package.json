@@ -215,6 +215,7 @@
     "./device/duo-control": "./src/device/duoControl.ts",
     "./diff-count": "./src/diffCount.ts",
     "./word-diff-coverage": "./src/wordDiffCoverage.ts",
+    "./gentic-apps/frame": "./src/genticApps/frame.ts",
     "./mcp-apps": "./src/mcpApps/host.ts",
     "./state/mcp-apps": "./src/state/mcpApps.ts",
     "./source-control-clients": "./src/sourceControlClients.ts",
